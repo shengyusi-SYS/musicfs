@@ -33,7 +33,7 @@ Error codes distinguish DNS, connection establishment, proxy, TLS, transport tim
 
 The cache records native/bypass selection, file size, requested range and byte count. A request for source bytes identifies actual cache read-through; entering VFS alone does not prove a cache hit. Resource keys link outer reads to origin ranges. Existing rclone statistics remain the source for cache size and usage; logging adds no queries.
 
-DAV 5xx responses are recorded by default, including a 503 waiting for preparation. Records include the request ID, method, range, stage and available refresh-operation ID. Preparation waits use a separate event from other failures.
+DAV 5xx and source rate-limit 429 responses use the existing throttled failure log, including a 503 waiting for preparation. Source authentication or entitlement failures return 403 without challenging the player for different DAV credentials; changed content returns 412, missing content 404, and temporary failures 503. A valid retry delay is included only with 429/503. Records include the request ID, method, range, stage and available refresh-operation ID. Preparation waits use a separate event from other failures.
 
 Provider outcomes are observed as well as HTTP: a provider fault can be recorded even when the transport returned 200. Records include the fault kind and retry delay. Background refresh records outcomes and failure summaries; debug mode adds checkpoints.
 

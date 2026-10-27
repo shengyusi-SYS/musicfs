@@ -14,16 +14,27 @@ export type ReadCredentials = DavCredentials;
 export type DavOptions = { fixedLength?: (size: number) => TransformStream<Uint8Array, Uint8Array> };
 const allow = 'OPTIONS, PROPFIND, GET, HEAD';
 
-export function davStatus(error: unknown): 400 | 404 | 409 | 412 | 502 | 503 | 500 {
+export function davStatus(error: unknown): 400 | 403 | 404 | 409 | 412 | 429 | 500 | 501 | 502 | 503 {
   if (error instanceof LibraryError) {
     if (error.code === 'not_found' || error.code === 'not_directory') return 404;
     if (error.code === 'invalid_layout') return 400;
     if (error.code === 'conflict') return 409;
     if (error.code === 'content_changed') return 412;
+    if (error.code === 'source_failed' && error.sourceFault) {
+      switch (error.sourceFault.kind) {
+        case 'not_found': return 404;
+        case 'content_changed': return 412;
+        // Source access is separate from DAV credentials: do not issue a Basic-auth challenge.
+        case 'needs_auth': case 'unavailable': case 'invalid_config': return 403;
+        case 'not_supported': return 501;
+        case 'rate_limited': return 429;
+        case 'temporary': return 503;
+      }
+    }
     if (error.code === 'stale_call' || error.code === 'source_failed' || error.code === 'refresh_pending') return 503;
     return 502;
   }
-  return error instanceof SourceError ? 503 : 500;
+  return error instanceof SourceError ? error.code === 'missing_instance' ? 404 : 503 : 500;
 }
 function logicalPath(url: string): string {
   const encoded = new URL(url).pathname.slice('/dav'.length).split('/').filter(Boolean);
@@ -52,13 +63,17 @@ export function createDav(view: FileView, credentials: ReadCredentials | (() => 
       if (error.status >= 500) reportSourceFailure(c, error, error.status);
       return error.getResponse();
     }
+    const status = davStatus(error);
     if (error instanceof PendingRefreshError) {
       c.header('Retry-After', '2'); c.header('X-MusicFS-Refresh', error.operationId);
       reportPendingRead(c, error);
+    } else if (error instanceof LibraryError && (status === 429 || status === 503)) {
+      const seconds = error.sourceFault?.retryAfterSeconds;
+      if (seconds !== undefined && Number.isFinite(seconds) && seconds >= 0) c.header('Retry-After', String(Math.ceil(seconds)));
     }
-    if (davStatus(error) === 500) reportRequestFailure(c, error);
-    else if (!(error instanceof PendingRefreshError) && davStatus(error) >= 500) reportSourceFailure(c, error, davStatus(error));
-    return c.text(`MusicFS request failed (${davStatus(error)})`, davStatus(error));
+    if (status === 500) reportRequestFailure(c, error);
+    else if (!(error instanceof PendingRefreshError) && (status >= 500 || status === 429)) reportSourceFailure(c, error, status);
+    return c.text(`MusicFS request failed (${status})`, status);
   });
   const handler = async (c: Context) => {
     const method = c.req.method;
