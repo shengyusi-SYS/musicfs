@@ -24,6 +24,7 @@ MusicFS reuses libraries for forms, authentication, archives, tags and system in
 | Mustache | One template renderer for filename previews and exported paths |
 | sanitize-filename | Filesystem-safe names; stable identities and collision handling stay in MusicFS |
 | lru-cache | Bounded in-process indexes; rclone VFS owns persistent audio fragments |
+| p-queue | Bounded desktop source-read concurrency and cancellable queues; MusicFS retains slots through stream completion and owns source/file cooldown scope |
 | rclone | WebDAV clients, filesystem mounts and sparse read caching |
 | node-taglib-sharp | Tag encoding in the optional audio toolkit; MusicFS combines tags and original audio segments without re-encoding audio |
 

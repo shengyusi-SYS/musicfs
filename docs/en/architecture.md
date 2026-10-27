@@ -50,6 +50,8 @@ Desktop management and WebDAV use independent ports and access scopes. Managemen
 
 Directory snapshots, metadata, immutable representation plans, temporary media URLs and read audio fragments are different caches. Desktop direct DAV and app mounts use rclone VFS with separate ownership, avoiding double disk caching for a local mount. Worker streams audio without a server disk cache.
 
+Desktop source reads share a per-instance admission queue backed by p-queue. Slots remain occupied until streams finish or cancellation cleanup completes. Short file-scoped cooldowns suppress repeated transient failures; explicit provider rate limits apply to the source generation. Direct DAV tracks shared consumers so the last cancellation stops source IO without interrupting another reader. App mounts retain their native handle lifecycle. Their private metadata view persists a version timestamp per visible path, allowing rclone to invalidate changed bytes while retaining unchanged files. Public music metadata is unchanged.
+
 Each browser remembers its display language. Terminal and tray language belongs to the running machine. i18next/react-i18next, component locale packs and ajv-i18n handle presentation. Plugins may provide display dictionaries; config values, songs, paths and cache identities remain unchanged.
 
 ## Extend or change

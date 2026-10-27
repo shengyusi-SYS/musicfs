@@ -15,6 +15,7 @@ import { createDesktopPlugins } from './plugins';
 import type { MountManager } from '../../contracts/mounts';
 import { createDesktopRunner } from './background';
 import { createDesktopChanges } from './changes';
+import { createReadCoordinator } from '../../application/read-coordinator';
 import { createDesktopReadCache } from './read-cache';
 import type { RcloneControl } from './rclone-control';
 import { createDesktopAccess } from './access';
@@ -117,8 +118,9 @@ export async function createDesktopService(input: { directory: string; adminToke
     return instants.length ? Math.min(...instants) : null;
   });
   wake = background.wake;
+  const reads = createReadCoordinator(library.files);
   const readCache = input.readCache ? await createDesktopReadCache({ directory: join(input.directory, 'read-cache'),
-    ...input.readCache, view: library.files, current: file => sources.current(file.handle.stamp) }) : undefined;
+    ...input.readCache, view: reads.files, current: file => sources.current(file.handle.stamp) }) : undefined;
   const app = new Hono();
   app.route('/', access.app);
   if (input.logging) app.route('/', createDesktopDiagnosticsHttp({ logging: input.logging, adminToken: input.adminToken, managementAuth: access.middleware }));
@@ -133,7 +135,7 @@ export async function createDesktopService(input: { directory: string; adminToke
       return installed;
     },
     remove: async id => { await extensions.remove(id); refreshMounts(); }, pluginChange: id => changes.get(id) }));
-  const davApp = createDav(readCache?.files ?? library.files, davAccess.get);
+  const davApp = createDav(readCache?.files ?? reads.files, davAccess.get);
   app.route('/', davApp);
   if (input.webRoot) {
     app.get('/', serveStatic({ root: input.webRoot, path: 'index.html' }));

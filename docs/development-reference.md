@@ -30,6 +30,7 @@ bun test
 | 原生 rclone 客户端 | `bun run probe:rclone` | 已安装或构建缓存中的 rclone |
 | 挂载目录与读取缓存 | `bun scripts/probes/mount-cache.ts`、`bun scripts/probes/mount-reads.ts` | 可用的本机 FUSE |
 | 直接 DAV 共享字节缓存 | `bun scripts/probes/shared-dav-cache.ts` | rclone、FFprobe 和回环监听 |
+| 共享读取取消、失败恢复与多消费者 | `bun scripts/probes/shared-read-lifecycle.ts` | rclone 与回环监听，合成字节，无平台请求 |
 | 目录定向失效 | `bun scripts/probes/directory-invalidation.ts` | rclone 与回环监听，结果输出到终端 |
 | 正式桌面程序与挂载 | `bun scripts/probes/desktop-product.ts --mount` | 已构建发行物、当前系统挂载条件 |
 

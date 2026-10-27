@@ -229,7 +229,7 @@ export async function createMountManager(options: {
         // Explorer/players open files just to inspect tags. The default 16MiB buffer + 128MiB
         // initial range downloads audio even for tiny reads. Scope the buffer to this VFS
         // (including a reused RC process); grow chunks normally during sequential playback.
-        _config: { BufferSize: 128 * 1024 },
+        _config: { BufferSize: 128 * 1024, LowLevelRetries: 1 },
         mountOpt: { AllowOther: false, AllowNonEmpty: false, VolumeName: platform === 'win32' ? windowsVolumeName(record.view.name) : record.view.name }, vfsOpt: { ReadOnly: true, CacheMode: record.view.fileCacheMaxMiB === 0 ? 'off' : 'full',
           CacheMaxSize: record.view.fileCacheMaxMiB * 1024 * 1024,
           CacheMaxAge: record.view.fileCacheMaxAgeHours === 0 ? 'off' : `${record.view.fileCacheMaxAgeHours}h`, ReadAhead: 0,

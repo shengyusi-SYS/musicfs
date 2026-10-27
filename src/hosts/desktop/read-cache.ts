@@ -6,11 +6,13 @@ import { z } from 'zod';
 import type { ReadResult } from '@musicfs/plugin-api';
 import type { ReadCacheManager, ReadCacheSettings, ReadCacheStatus } from '../../contracts/read-cache';
 import { LibraryError, type Description, type FileDescription, type FileView } from '../../core/library';
+import { createMountFileView } from './mount-file-view';
 import { SourceError } from '../../core/sources';
 import { createDav, type ReadCredentials } from '../../transport/dav';
 import { MountError, writePrivateJson, type RcloneControl } from './rclone-control';
 import { CACHE_YEAR_HOURS, SHARED_READ_CACHE_MIB } from '../../contracts/cache-defaults';
 import { getLogger, withContext } from '@logtape/logtape';
+import { trackRead } from '../../application/read-stream';
 import { observeFetch } from '../../infrastructure/io-diagnostics';
 
 const settingsSchema = z.object({ maxMiB: z.number().int().min(0).max(1_048_576), maxAgeHours: z.number().int().min(0).max(2_147_483) }).strict();
@@ -43,13 +45,15 @@ export async function createDesktopReadCache(input: {
     if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) throw new MountError('mount_failed', t("WebDAV 读取缓存设置无法读取，请保留数据并检查设置文件。"));
     settings = { ...defaults }; await persistSettings(settings);
   }
+  const mounted = createMountFileView({ path: join(input.directory, 'mount-file-versions.sqlite'), view: input.view });
   const cacheDirectory = join(input.controlDirectory, 'cache', 'vfs', remote);
   const credentials = { username: 'musicfs-cache', password: crypto.randomUUID() + crypto.randomUUID() };
   const entries = new LRUCache<string, FileDescription>({ max: 8192 });
-  const pinned = new Map<string, { file: FileDescription; readers: number }>();
+  const pinned = new Map<string, { file: FileDescription; readers: number; controller: AbortController; failure?: unknown }>();
   const failures = new LRUCache<string, LibraryError>({ max: 1024 });
   let running: { id: string; address: string } | undefined;
   let starting: Promise<void> | undefined;
+  let sourceReads = 0;
   let active = 0, closed = false, remoteCreated = false, accepting = true;
   let management: Promise<unknown> = Promise.resolve();
   const serialize = <T>(work: () => Promise<T>): Promise<T> => {
@@ -85,12 +89,12 @@ export async function createDesktopReadCache(input: {
   const internalView: FileView = {
     async stat(entry, signal) {
       const path = typeof entry === 'string' ? entry : entry.path;
-      if (!path.startsWith('/__reads')) return input.view.stat(entry, signal);
+      if (!path.startsWith('/__reads')) return mounted.files.stat(entry, signal);
       if (path === '/__reads' || /^\/__reads\/[a-f0-9]{2}$/.test(path)) return directory(path);
       return lookup(path, signal);
     },
     async list(path, signal) {
-      if (!path.startsWith('/__reads')) return input.view.list(path, signal);
+      if (!path.startsWith('/__reads')) return mounted.files.list(path, signal);
       if (path === '/__reads') return bucketNames.map(name => ({ kind: 'directory', path: `${path}/${name}`, name, modifiedAt: fixedTime }));
       const bucket = path.split('/')[2];
       const keys = new Set([...entries.keys(), ...pinned.keys()]);
@@ -98,7 +102,7 @@ export async function createDesktopReadCache(input: {
     },
     async statMany(items, signal) {
       const ordinary = items.filter(item => !item.path.startsWith('/__reads'));
-      const result = new Map(ordinary.length ? await input.view.statMany(ordinary, signal) : []);
+      const result = new Map(ordinary.length ? await mounted.files.statMany(ordinary, signal) : []);
       for (const item of items) if (item.path.startsWith('/__reads')) {
         try { result.set(item, await internalView.stat(item, signal)); }
         catch (error) { signal.throwIfAborted(); result.set(item, error instanceof Error ? error : new Error('Cached file unavailable')); }
@@ -106,19 +110,31 @@ export async function createDesktopReadCache(input: {
       return result;
     },
     async open(file, range, signal) {
+      if (!accepting || closed) throw new LibraryError('source_failed', 'Desktop is stopping');
+      const internal = file.path.startsWith('/__reads/');
+      const resourceKey = keyFor(file);
+      const demand = internal ? pinned.get(resourceKey) : undefined;
+      if (internal && (!demand || demand.controller.signal.aborted)) throw new LibraryError('not_found', 'Cached read has no active consumer');
+      const linked = demand ? AbortSignal.any([signal, demand.controller.signal]) : signal;
+      sourceReads++;
+      let finished = false;
+      const finish = () => { if (!finished) { finished = true; sourceReads--; } };
+      const fail = (error: unknown) => {
+        if (demand && !linked.aborted) { demand.failure = error; demand.controller.abort(error); }
+      };
       try {
-        const resourceKey = keyFor(file);
         logger.debug('Cache requested source bytes', { resourceKey, fileBytes: file.handle.content.size,
           requestedBytes: range ? range.end - range.start + 1 : file.handle.content.size,
           ...(range ? { rangeStart: range.start, rangeEnd: range.end } : {}) });
-        return await withContext({ resourceKey }, () => input.view.open(file, range, signal));
+        const result = await withContext({ resourceKey }, () => input.view.open(file, range, linked));
+        if (linked.aborted) { await result.body.cancel(linked.reason).catch(() => {}); linked.throwIfAborted(); }
+        return trackRead(result, linked, error => { if (error !== undefined) fail(error); finish(); });
       }
       catch (error) {
-        if (file.path.startsWith('/__reads/') && (error instanceof LibraryError || error instanceof SourceError) && error.code === 'stale_call'
-          && !await input.current(file)) {
-          throw retire(file);
-        }
-        if (error instanceof LibraryError) failures.set(keyFor(file), error);
+        fail(error); finish();
+        if (internal && (error instanceof LibraryError || error instanceof SourceError) && error.code === 'stale_call'
+          && !await input.current(file)) throw retire(file);
+        if (error instanceof LibraryError) failures.set(resourceKey, error);
         throw error;
       }
     }
@@ -164,7 +180,7 @@ export async function createDesktopReadCache(input: {
     } catch { result.state = 'unavailable'; result.message = t("原生缓存状态暂不可用，请稍后查询。"); }
     return result;
   };
-  const assertIdle = () => { if (active) throw new MountError('mount_busy', t("仍有 WebDAV 音频正在读取，请停止播放或扫描后重试。")); };
+  const assertIdle = () => { if (active || sourceReads) throw new MountError('mount_busy', t("仍有 WebDAV 音频正在读取，请停止播放或扫描后重试。")); };
   const files: FileView = { ...input.view, async open(file, range, signal): Promise<ReadResult> {
     if (!accepting) throw new LibraryError('source_failed', 'Desktop is stopping');
     const key = settings.maxMiB === 0 ? undefined : keyFor(file);
@@ -174,29 +190,40 @@ export async function createDesktopReadCache(input: {
     active++;
     if (key !== undefined) {
       const old = pinned.get(key);
-      pinned.set(key, { file, readers: (old?.readers ?? 0) + 1 });
+      if (old) old.readers++;
+      else pinned.set(key, { file, readers: 1, controller: new AbortController() });
     }
-    let released = false; let onAbort: (() => void) | undefined;
+    const demand = key === undefined ? undefined : pinned.get(key)!;
+    const linked = demand ? AbortSignal.any([signal, demand.controller.signal]) : signal;
+    let released = false;
     const release = () => {
       if (released) return; released = true; active--;
-      if (onAbort) signal.removeEventListener('abort', onAbort);
+      signal.removeEventListener('abort', release);
       if (key !== undefined) {
-        const item = pinned.get(key)!; if (--item.readers === 0) pinned.delete(key);
+        if (--demand!.readers === 0) {
+          demand!.controller.abort(new DOMException('No active audio consumers', 'AbortError'));
+          if (pinned.get(key) === demand) pinned.delete(key);
+        }
       }
     };
+    if (key !== undefined) signal.addEventListener('abort', release, { once: true });
+    if (key !== undefined && signal.aborted) release();
     try {
+      linked.throwIfAborted();
       const expectedLength = range ? range.end - range.start + 1 : file.handle.content.size;
       let result: ReadResult;
       if (key === undefined) result = await input.view.open(file, range, signal);
       else {
         await assertCurrent(file, signal);
         await management;
+        linked.throwIfAborted();
         const known = entries.has(key); entries.set(key, file);
         await ensure();
         // A new immutable key only changes its bucket listing, not existing file nodes.
         if (!known) await input.control.call('vfs/forget', { fs: `${remote}:`, file: `${key.slice(0, 2)}/${key}` });
         failures.delete(key);
-        const response = await cacheFetch(`${running!.address}/${key.slice(0, 2)}/${key}`, { signal,
+        linked.throwIfAborted();
+        const response = await cacheFetch(`${running!.address}/${key.slice(0, 2)}/${key}`, { signal: linked,
           headers: range ? { Range: `bytes=${range.start}-${range.end}` } : {} });
         if (response.status !== (range ? 206 : 200) || response.headers.get('content-length') !== String(expectedLength)
           || range && response.headers.get('content-range') !== `bytes ${range.start}-${range.end}/${file.handle.content.size}`) {
@@ -206,26 +233,8 @@ export async function createDesktopReadCache(input: {
         try { await assertCurrent(file, signal); } catch (error) { await response.body?.cancel(); throw error; }
         result = { content: file.handle.content, servedRange: range ?? null, body: response.body! };
       }
-      const reader = result.body.getReader(); let received = 0;
-      onAbort = () => { void reader.cancel(signal.reason).catch(() => {}).finally(release); };
-      signal.addEventListener('abort', onAbort, { once: true });
-      if (signal.aborted) onAbort();
-      const body = new ReadableStream<Uint8Array>({
-        async pull(controller) {
-          try {
-            signal.throwIfAborted(); const next = await reader.read();
-            if (next.done) { reader.releaseLock(); release();
-              if (received !== expectedLength) throw new LibraryError('invalid_source', 'Audio ended early');
-              controller.close(); return; }
-            received += next.value.length;
-            if (received > expectedLength) throw new LibraryError('invalid_source', 'Audio exceeded its declared length');
-            controller.enqueue(next.value);
-          } catch (error) { await reader.cancel(error).catch(() => {}); release(); controller.error(error); }
-        },
-        async cancel(reason) { try { await reader.cancel(reason); } finally { release(); } }
-      }, { highWaterMark: 0 });
-      return { ...result, body };
-    } catch (error) { release(); throw error; }
+      return trackRead(result, linked, release);
+    } catch (error) { release(); throw demand?.failure ?? error; }
   } };
   return {
     files, prepareQuit: () => { assertIdle(); accepting = false; return () => { if (!closed) accepting = true; }; }, mountConnection: { url: new URL('/dav/', server.url).href, ...credentials },
@@ -239,6 +248,6 @@ export async function createDesktopReadCache(input: {
       for (const kind of ['vfs', 'vfsMeta']) await rm(join(input.controlDirectory, 'cache', kind, remote), { recursive: true, force: true });
       return inspect();
     }),
-    close: () => serialize(async () => { assertIdle(); await stop(); closed = true; await server.stop(true); })
+    close: () => serialize(async () => { assertIdle(); await stop(); closed = true; await server.stop(true); mounted.close(); })
   };
 }

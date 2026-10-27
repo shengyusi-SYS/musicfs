@@ -169,11 +169,13 @@ test('an obsolete internal cache URL becomes not-found and a fresh source genera
     const first = await cache.files.open(file, undefined, signal);
     expect(new Uint8Array(await new Response(first.body).arrayBuffer())).toEqual(bytes);
     const oldUrl = origin + lastPath;
+    const orphan = await fetch(oldUrl, { headers: { Authorization: authorization } });
+    expect(orphan.status).toBe(404); await orphan.body?.cancel(); expect(opens).toBe(1);
     conflict = true;
-    const transient = await fetch(oldUrl, { headers: { Authorization: authorization } });
-    expect(transient.status).toBe(503); await transient.body?.cancel();
-    const recovered = await fetch(oldUrl, { headers: { Authorization: authorization } });
-    expect(recovered.status).toBe(200); expect(new Uint8Array(await recovered.arrayBuffer())).toEqual(bytes);
+    await expect(cache.files.open(file, undefined, signal)).rejects.toMatchObject({ code: 'stale_call' });
+    const recovered = await cache.files.open(file, undefined, signal);
+    expect(new Uint8Array(await new Response(recovered.body).arrayBuffer())).toEqual(bytes);
+    expect(origin + lastPath).toBe(oldUrl);
     epoch++;
     // The native cache can still request an old immutable URL after reauthorization.
     const stale = await fetch(oldUrl, { headers: { Authorization: authorization } });
@@ -185,8 +187,7 @@ test('an obsolete internal cache URL becomes not-found and a fresh source genera
     expect(origin + lastPath).not.toBe(oldUrl); expect(opens).toBe(4);
     // Also retire a URL when the source changes between metadata and opening.
     const raceUrl = origin + lastPath; changeOnOpen = true;
-    const raced = await fetch(raceUrl, { headers: { Authorization: authorization } });
-    expect(raced.status).toBe(404); await raced.body?.cancel();
+    await expect(cache.files.open(fresh, undefined, signal)).rejects.toMatchObject({ code: 'stale_call' });
     const repeated = await fetch(raceUrl, { headers: { Authorization: authorization } });
     expect(repeated.status).toBe(404); await repeated.body?.cancel();
     expect(opens).toBe(5);

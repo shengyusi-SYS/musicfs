@@ -15,13 +15,15 @@ flowchart LR
   RC --> VFS[每挂载稀疏缓存]
   VFS --> Bridge[WinFsp / FUSE / NFS]
   Bridge --> Drive[盘符或目录]
-  VFS -->|本机缺失范围| Raw[内部原文件 DAV]
+  VFS -->|本机属性与缺失范围| Raw[内部 App DAV]
+  Raw --> MountView[私有挂载视图：文件版本时间标记]
   VFS -->|远程缺失范围| Remote[远程 DAV]
   Explorer[Windows WebClient 原生映射] --> TLS
   TLS --> Public[对外共用 DAV]
   Public --> Shared[桌面共享读取缓存]
-  Shared --> Raw
-  Raw --> Library[library 与来源插件]
+  Shared --> KeyDAV[内部不可变键 DAV]
+  MountView --> Library[library 与来源插件]
+  KeyDAV --> Library
 ```
 
 ## 模块与系统适配
@@ -29,6 +31,7 @@ flowchart LR
 | 模块 | 责任 |
 |---|---|
 | `contracts/mounts.ts`、`desktop/mounts.ts` | 保存定义和私有连接输入；就绪、重挂、卸载、移除与每挂载缓存 |
+| `desktop/mount-file-view.ts` | 为 App 本机私有路径持久化文件版本时间标记，保留未变化文件的原生缓存 |
 | `desktop/mount-restore.ts` | 全局恢复开关、逐项选择、有限重试和用户操作优先 |
 | `desktop/preferences.ts`、`desktop/integration.ts`、`native/desktop` | 启动偏好、托盘事件和当前用户自启注册 |
 | `desktop/listener.ts` | 切换本机/局域网监听和端口，等待已有响应结束 |
@@ -80,10 +83,11 @@ App 挂载使用原生 full 稀疏缓存，只保存已读片段。读取采用 
 
 WebDAV remote 使用支持 Last-Modified 的 rclone 兼容配置参与缓存指纹，避免只比较大小误用同大小更新。默认容量、期限与软上限见[缓存策略](cache-policy.md)。关闭缓存保留旧片段，卸载保留片段，移除才清理所属命名空间。
 
-**已确认的内容版本边界：** 同一路径的最终字节发生变化，但大小和 Last-Modified 都未变化时，即使 ETag 已改变，当前 rclone 挂载 VFS 仍可能复用旧片段；目录 `forget` 不会修复这一情况。验证范围见[兼容性与验证](../verification.md#读取缓存边界)。
+App 本机来源的私有 DAV 经 `mount-file-view` 适配：以可见路径为键，在 `mount-file-versions.sqlite` 保存最终表示指纹及修改时间标记。指纹包括来源代际、插件修订、文件引用、内容身份、大小和媒体类型；文件变化才推进标记，未变化文件保持原值。时间以 HTTP 可表达的整秒单调推进，快速更新或系统时间回拨也不会复用旧标记；首次接入会越过原始修改时间，使已有原生缓存重新核对。
 
-后续修复应将最终表示版本接入挂载字节缓存的身份判断，保留未变化文件的缓存；不以整盘清空、伪造内容校验和或缩短所有 TTL 代替。现有“清理缓存”操作可用于主动移除旧片段。直接 DAV 的共享不可变键缓存不受这一身份判断限制。
+这张表只保存原生缓存的验证信息，不保存另一份音乐目录。批量属性复用原 `statMany`，在一次本地事务中更新标记；仅列名称仍走原快路径。标记不改写音频标签、插件资料或对外 DAV 的修改时间，关闭时随私有读取入口释放数据库。
 
+rclone 本身仍按大小和修改时间核对字节，目录 `forget` 只负责重新获取属性。上述适配仅用于 App 本机来源；App 挂载任意远程 DAV 时仍取决于远端更新的属性。直接 DAV 的共享缓存使用不可变内容键。实现与验证范围见[读取缓存边界](../verification.md#读取缓存边界)。
 
 缓存管理查询实际 VFS 模式、路径、文件数、占用和采样时间，不把配置冒充运行状态；未运行不启动进程或扫描磁盘。清理先正常卸载，再删除该挂载片段并按原设置重挂，失败不删。它与目录清单 `forget` 分开，也不清除来源资料或标签计划。
 

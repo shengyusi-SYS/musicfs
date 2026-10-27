@@ -43,4 +43,8 @@ Earlier records, raw data and screenshots remain in [Git history](https://github
 
 Local regressions cover expired source generations returning 404 at internal cache URLs, same-generation state conflicts remaining retryable, and distinguishing pre-header request cancellation from timeouts.
 
-A local rclone 1.75.2 VFS check against the production DAV adapter confirmed an unresolved mount-cache limit: changing content and ETag while keeping the path, size and modification time can reuse old bytes after a directory refresh. Direct DAV's shared cache uses immutable content keys instead. This check did not exercise Windows/FUSE drivers or a music platform. See the [mount-cache design](../architecture/desktop-mounts.md).
+A local synthetic-byte probe with real rclone also covers failure recovery, sole-reader cancellation, merging two readers and letting one continue when the other cancels. Persistent failure and sole cancellation each open the source once. This verifies source IO ownership, not immediate termination of every native downloader.
+
+The private view for App-local mounts now persists a modification marker for each visible file representation. A local rclone 1.75.2 VFS check against the production DAV adapter changed the final content and file reference while preserving the path, source size and source modification time. After refreshing the directory, the changed file returned new bytes and its unchanged sibling remained cached. Regressions also cover persistence across reopening, rapid changes, clock rollback and batch metadata reuse.
+
+This evidence covers the private view and real rclone VFS; Windows/FUSE drivers and music platforms were not retested. The adaptation applies only to App-local sources, not arbitrary remote DAV servers. Direct DAV's shared cache continues to use immutable content keys. See the [mount-cache design](../architecture/desktop-mounts.md).
