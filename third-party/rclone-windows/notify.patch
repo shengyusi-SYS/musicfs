@@ -1,0 +1,186 @@
+--- a/cmd/cmount/mount.go
++++ b/cmd/cmount/mount.go
+@@ -18,7 +18,6 @@
+ 	"github.com/rclone/rclone/lib/atexit"
+ 	"github.com/rclone/rclone/lib/buildinfo"
+ 	"github.com/rclone/rclone/vfs"
+-	"github.com/winfsp/cgofuse/fuse"
+ )
+
+ func init() {
+@@ -135,7 +134,7 @@
+
+ 	// Create underlying FS
+ 	fsys := NewFS(VFS, opt)
+-	host := fuse.NewFileSystemHost(fsys)
++	host, unregisterNotifications := newFileSystemHost(fsys, mountpoint)
+ 	host.SetCapReaddirPlus(true) // only works on Windows
+ 	if opt.CaseInsensitive.Valid {
+ 		host.SetCapCaseInsensitive(opt.CaseInsensitive.Value)
+@@ -150,6 +149,7 @@
+ 	// Serve the mount point in the background returning error to errChan
+ 	errChan := make(chan error, 1)
+ 	go func() {
++		defer unregisterNotifications()
+ 		defer func() {
+ 			if r := recover(); r != nil {
+ 				err := fmt.Errorf("mount failed: %v", r)
+--- /dev/null
++++ b/cmd/cmount/musicfs_notify_windows.go
+@@ -0,0 +1,156 @@
++//go:build cmount && windows
++
++package cmount
++
++import (
++	"context"
++	"errors"
++	"fmt"
++	"os"
++	"path"
++	"strings"
++	"sync"
++	"sync/atomic"
++
++	"github.com/rclone/rclone/fs"
++	"github.com/rclone/rclone/fs/rc"
++	"github.com/winfsp/cgofuse/fuse"
++	"golang.org/x/sys/windows"
++)
++
++var notifyingMounts sync.Map // actual mount point -> *notifyingFS
++
++type notifyingFS struct {
++	*FS
++	host    *fuse.FileSystemHost
++	mu      sync.Mutex // serialize submissions, not WinFsp callbacks
++	pending atomic.Pointer[notifyBatch]
++}
++
++type change struct {
++	Path   string `json:"path"`
++	Kind   string `json:"kind"`
++	Action string `json:"action"`
++}
++
++type notification struct {
++	path   string
++	action uint32
++}
++
++type notifyBatch struct {
++	events []notification
++	done   chan struct{}
++	err    error
++}
++
++func newFileSystemHost(fsys *FS, mountpoint string) (*fuse.FileSystemHost, func()) {
++	mounted := &notifyingFS{FS: fsys}
++	mounted.host = fuse.NewFileSystemHost(mounted)
++	notifyingMounts.Store(mountpoint, mounted)
++	return mounted.host, func() { notifyingMounts.CompareAndDelete(mountpoint, mounted) }
++}
++
++// WinFsp joins dispatchers before releasing the native file system, but releases
++// it before calling FUSE Destroy. Submit only from an active native callback.
++// Opening the root from this process schedules such a callback without listing
++// the directory or adding a separate mount control file.
++func (m *notifyingFS) Opendir(name string) (int, uint64) {
++	code, handle := m.FS.Opendir(name)
++	if code != 0 || name != "/" || m.pending.Load() == nil {
++		return code, handle
++	}
++	_, _, pid := fuse.Getcontext()
++	if pid != os.Getpid() {
++		return code, handle
++	}
++	if batch := m.pending.Swap(nil); batch != nil {
++		defer close(batch.done)
++		for _, event := range batch.events {
++			if !m.host.Notify(event.path, event.action) && batch.err == nil {
++				batch.err = fmt.Errorf("WinFsp did not accept the notification for %q", event.path)
++			}
++		}
++	}
++	return code, handle
++}
++
++func (m *notifyingFS) notify(mountpoint string, events []notification) error {
++	if len(mountpoint) == 2 && mountpoint[1] == ':' {
++		mountpoint += `\`
++	}
++	root, err := windows.UTF16PtrFromString(mountpoint)
++	if err != nil {
++		return err
++	}
++	m.mu.Lock()
++	defer m.mu.Unlock()
++	batch := &notifyBatch{events: events, done: make(chan struct{})}
++	m.pending.Store(batch)
++	handle, err := windows.CreateFile(root, windows.FILE_LIST_DIRECTORY,
++		windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE|windows.FILE_SHARE_DELETE,
++		nil, windows.OPEN_EXISTING, windows.FILE_FLAG_BACKUP_SEMANTICS, 0)
++	if err == nil {
++		_ = windows.CloseHandle(handle)
++	}
++	if m.pending.CompareAndSwap(batch, nil) {
++		if err != nil {
++			return err
++		}
++		return errors.New("opening the mount root did not dispatch a notification")
++	}
++	<-batch.done
++	return batch.err
++}
++
++func init() {
++	rc.Add(rc.Call{
++		Path:  "mount/notify",
++		Title: "Report published name changes to Windows directory watchers",
++		Help:  "Pass the active mountPoint, fs, and changes (path, kind file/directory, action added/removed). Invalidate affected VFS listings before calling.",
++		Fn:    notifyMountRc,
++	})
++}
++
++func notifyMountRc(_ context.Context, in rc.Params) (rc.Params, error) {
++	point, err := in.GetString("mountPoint")
++	if err != nil {
++		return nil, err
++	}
++	remote, err := in.GetString("fs")
++	if err != nil {
++		return nil, err
++	}
++	value, ok := notifyingMounts.Load(point)
++	if !ok {
++		return nil, errors.New("mount not found for this remote")
++	}
++	mount := value.(*notifyingFS)
++	if fs.ConfigString(mount.f) != remote {
++		return nil, errors.New("mount not found for this remote")
++	}
++	var changes []change
++	if err := in.GetStruct("changes", &changes); err != nil {
++		return nil, err
++	}
++	events := make([]notification, 0, len(changes))
++	for _, change := range changes {
++		if len(change.Path) < 2 || change.Path[0] != '/' || path.Clean(change.Path) != change.Path || strings.ContainsAny(change.Path, "\\\x00") {
++			return nil, fmt.Errorf("invalid mount-relative path %q", change.Path)
++		}
++		action, ok := map[[2]string]uint32{
++			{"file", "added"}:        fuse.NOTIFY_CREATE,
++			{"file", "removed"}:      fuse.NOTIFY_UNLINK,
++			{"directory", "added"}:   fuse.NOTIFY_MKDIR,
++			{"directory", "removed"}: fuse.NOTIFY_RMDIR,
++		}[[2]string{change.Kind, change.Action}]
++		if !ok {
++			return nil, fmt.Errorf("unknown mount change: %s %s", change.Kind, change.Action)
++		}
++		events = append(events, notification{path: change.Path, action: action})
++	}
++	if len(events) == 0 {
++		return nil, nil
++	}
++	return nil, mount.notify(point, events)
++}

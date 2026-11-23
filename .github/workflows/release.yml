@@ -69,6 +69,12 @@ jobs:
           rustup default stable
           rustup target add x86_64-unknown-linux-musl x86_64-pc-windows-gnu
 
+      - name: Set up Go for the Windows rclone build
+        uses: actions/setup-go@v6
+        with:
+          go-version: '1.26.0'
+          cache: false
+
       - name: Cache native dependencies and tools
         uses: actions/cache@v5
         with:
@@ -76,7 +82,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             dist/tools
-          key: native-${{ runner.os }}-${{ hashFiles('native/desktop/Cargo.lock', 'scripts/build-desktop*.ts', 'scripts/helpers/winfsp.ts') }}
+          key: native-${{ runner.os }}-${{ hashFiles('native/desktop/Cargo.lock', 'scripts/build-desktop*.ts', 'scripts/helpers/winfsp.ts', 'scripts/helpers/rclone-windows.ts', 'third-party/rclone-windows/notify.patch') }}
           restore-keys: native-${{ runner.os }}-
 
       - name: Fetch native dependency metadata

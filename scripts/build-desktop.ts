@@ -8,10 +8,11 @@ import { writeBundleLicenses } from './helpers/bundle-licenses';
 import { copyWinFspPrerequisite } from './helpers/winfsp';
 import { buildDesktopNative, writeDesktopNativeLicenses } from './build-desktop-native';
 import { writePackageDocumentation } from './helpers/documentation';
+import { copyWindowsRclone, windowsRcloneVersion } from './helpers/rclone-windows';
 
 const targets = {
   'linux-x64': { compile: 'bun-linux-x64', rclone: 'linux-amd64', executable: 'musicfs' },
-  'windows-x64': { compile: 'bun-windows-x64', rclone: 'windows-amd64', executable: 'MusicFS.exe' },
+  'windows-x64': { compile: 'bun-windows-x64', rclone: null, executable: 'MusicFS.exe' },
   'macos-x64': { compile: 'bun-darwin-x64', rclone: 'osx-amd64', executable: 'MusicFS' },
   'macos-arm64': { compile: 'bun-darwin-arm64', rclone: 'osx-arm64', executable: 'MusicFS' }
 } as const;
@@ -60,7 +61,7 @@ async function fetchBytes(url: string): Promise<Uint8Array> {
 async function rclone(platform: string, resources: string) {
   const name = `rclone-${rcloneVersion}-${platform}`;
   const directory = resolve('dist/tools', name);
-  const windows = platform.startsWith('windows'); const binary = windows ? 'rclone.exe' : 'rclone';
+  const binary = 'rclone';
   const metadataPath = join(directory, 'release.json');
   // The initial Linux probe already pinned the official release checksum.
   let sha256 = platform === 'linux-amd64' ? '349ac8fba6ff65d6247043f1750cdcb518ec5d500ef91463a10d37c0ccdf3702' : '';
@@ -101,7 +102,7 @@ async function rclone(platform: string, resources: string) {
       binarySha256: new Bun.CryptoHasher('sha256').update(await Bun.file(join(directory, binary)).arrayBuffer()).digest('hex') }, null, 2));
   }
   await cp(join(directory, binary), join(resources, binary));
-  if (!windows) await chmod(join(resources, binary), 0o755);
+  await chmod(join(resources, binary), 0o755);
   await cp(metadataPath, join(resources, 'rclone-release.json'));
   if (await Bun.file(join(directory, 'README.txt')).exists()) await cp(join(directory, 'README.txt'), join(resources, 'RCLONE-README.txt'));
 }
@@ -116,7 +117,8 @@ for (const selectedTarget of selected as Target[]) {
   const resources = macos ? join(releaseDirectory, 'MusicFS.app/Contents/Resources') : join(releaseDirectory, 'resources');
   await mkdir(dirname(executable), { recursive: true }); await mkdir(resources, { recursive: true });
   await cp('dist/web', join(resources, 'web'), { recursive: true });
-  await rclone(target.rclone, resources);
+  if (target.rclone) await rclone(target.rclone, resources);
+  else await copyWindowsRclone(resources);
   const helper = join(resources, selectedTarget === 'windows-x64' ? 'desktop-helper.exe' : 'desktop-helper');
   await buildDesktopNative({ target: selectedTarget, output: helper });
   if (selectedTarget === 'windows-x64') await copyWinFspPrerequisite(resources);
@@ -140,7 +142,12 @@ for (const selectedTarget of selected as Target[]) {
   await cp(`third-party/bun-${Bun.version}-LICENSE.md`, join(licenses, `bun-${Bun.version}-LICENSE.md`));
   await cp(runtimeMaterialsDirectory, join(licenses, 'bun-runtime'), { recursive: true });
   await cp('third-party/README.md', join(licenses, 'README.md'));
-  await writeFile(join(releaseDirectory, 'release.json'), JSON.stringify({ target: selectedTarget, version: identity.version, rclone: rcloneVersion,
+  if (!target.rclone) {
+    const notices = join(licenses, 'rclone-windows');
+    await mkdir(notices, { recursive: true });
+    for (const file of ['README.md', 'notify.patch']) await cp(join('third-party/rclone-windows', file), join(notices, file));
+  }
+  await writeFile(join(releaseDirectory, 'release.json'), JSON.stringify({ target: selectedTarget, version: identity.version, rclone: target.rclone ? rcloneVersion : windowsRcloneVersion,
     identity, bunVersion: Bun.version, runtime, entrypoint: 'src/desktop.ts',
     desktopHelper: { file: helper.slice(releaseDirectory.length + 1), sha256: new Bun.CryptoHasher('sha256').update(await Bun.file(helper).arrayBuffer()).digest('hex') },
     executable: executable.slice(releaseDirectory.length + 1), generatedAt: new Date().toISOString(), targetRuntimeVerified: false,

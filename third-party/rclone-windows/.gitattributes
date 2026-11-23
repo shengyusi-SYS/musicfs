@@ -1,0 +1,2 @@
+# A unified diff prefixes context lines before upstream Go tabs.
+notify.patch whitespace=-space-before-tab

@@ -6,6 +6,6 @@
 - `bun-1.4.3/`：从固定Bun提交及其WebKit pin收集的22组、36份native/WebKit原始正文和NOTICE；`index.json`逐份保存出处及摘要，桌面构建核对编译器版本/提交和文档摘要后复制到`licenses/bun-runtime/`。其`complete:false`明确保留Rust实际目标资料及其他运行时材料缺口；上游源码重建是可选工程验证，详见目录README，不把已收集份数当作完整许可通过。
 - 发行物 `licenses/core/index.json` 与对应文件来自Bun构建清单中的npm依赖，保留原许可及包内NOTICE等资料；不复制没有参与构建的整个依赖安装目录。
 - `licenses/WebUI.md`由锁定的Vite内建`build.license`生成，包含已打包页面依赖的许可资料。机制说明：<https://vite.dev/config/build-options#build-license>。
-- QQ、网易云与最小来源的许可随各自插件ZIP保存。桌面随包rclone的原始README包含其MIT正文及版本资料，位于资源目录的`RCLONE-README.txt`；实际文件摘要另见`rclone-release.json`。
+- QQ、网易云与最小来源的许可随各自插件ZIP保存。Linux 和 macOS 的官方 rclone 原始 README 位于资源目录的 `RCLONE-README.txt`。Windows 随包使用固定上游源码与通知补丁（Windows 包内见 `licenses/rclone-windows/`），原始 MIT 正文为 `RCLONE-COPYING.txt`，原始说明为 `RCLONE-README.md`。各目标的实际依赖版本与摘要见 `rclone-release.json`。
 
 MusicFS自行编写的代码、公开接口、工具及示例采用GPL-3.0-only，见根目录LICENSE；第三方代码和另行标注文件保留各自许可。项目源码归档和各第三方资料分别交付，Bun运行时资料的上述缺口继续保留。
