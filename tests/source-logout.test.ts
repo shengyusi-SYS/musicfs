@@ -76,7 +76,9 @@ test('HTTP logout preserves the instance, configuration, layout and another logi
   expect(await (await f.request('/api/layout')).json()).toEqual({ revision: 1, nodes });
   expect(await (await f.request(`/api/instances/${a}/authentication`)).json()).toBeNull();
   expect(await createSources(f.store, f.registry).authentication(a)).toBeNull();
-  expect((await read('A')).status).toBe(503);
+  const denied = await read('A');
+  expect(denied.status).toBe(403);
+  expect(denied.headers.get('WWW-Authenticate')).toBeNull();
   const roots = await f.request(`/api/instances/${a}/roots`);
   expect(roots.status).toBe(503); expect(await roots.json()).toMatchObject({ sourceError: { kind: 'needs_auth' } });
   expect(await f.library.directoryStatus(a, '/')).toBeNull();

@@ -103,7 +103,8 @@ test('HTTP install → independent instances → layout → DAV → restart → 
   expect(await (await request(path, { headers: { Authorization: reader, Range: 'bytes=0-3' } })).text()).toBe('RIFF');
   expect((await request('/api/plugins/org.musicfs.sample', { method: 'DELETE' })).status).toBe(204);
   expect((await (await request('/api/instances')).json() as unknown[]).length).toBe(2);
-  const unavailable = await request(path, { headers: { Authorization: reader } }); expect(unavailable.status).toBe(503); await unavailable.body?.cancel();
+  // A removed plugin no longer supplies this path; it is not a temporary DAV failure.
+  const unavailable = await request(path, { headers: { Authorization: reader } }); expect(unavailable.status).toBe(404); await unavailable.body?.cancel();
   expect((await request('/api/plugins', { method: 'POST', body: new Uint8Array(archive) })).status).toBe(201);
   expect(await (await request(path, { headers: { Authorization: reader, Range: 'bytes=0-3' } })).text()).toBe('RIFF');
   expect((await request(`/api/instances/${a}`, { method: 'DELETE' })).status).toBe(204);
