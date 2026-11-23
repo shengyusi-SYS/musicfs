@@ -97,6 +97,7 @@ export async function createMountManager(options: {
   };
   const equalPoint = (a: string, b: string) => platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b;
   const activePoints = async () => (await control.call<{ mountPoints: MountPoint[] }>('mount/listmounts')).mountPoints;
+  const liveLocal = (record: RecordEntry) => record.mayBeMounted && record.view.state === 'mounted' && record.input.source.kind === 'local';
   function normalizeInput(value: MountInput): MountInput {
     const parsed = inputSchema.safeParse(value);
     if (!parsed.success) throw new MountError('invalid_mount', t("请填写有效的挂载位置与读取连接。"));
@@ -380,15 +381,27 @@ export async function createMountManager(options: {
       if (!owned) throw new MountError('invalid_mount', t("此挂载已不在运行，请重新挂载后重试。"));
       await control.call('vfs/forget', { fs: `${remoteName(record)}:` });
     }),
-    refreshLocal: paths => serialize(async () => {
+    wantsLocalChanges: () => platform === 'win32' && records.some(liveLocal),
+    refreshLocal: (paths, changes) => serialize(async () => {
       if (paths?.length === 0) return;
-      const local = records.filter(record => record.mayBeMounted && record.view.state === 'mounted' && record.input.source.kind === 'local');
+      const local = records.filter(liveLocal);
       if (!local.length) return;
-      const points = await activePoints();
-      for (const record of local) if (points.some(point => equalPoint(point.MountPoint, record.view.mountPoint) && point.Fs === `${remoteName(record)}:`)) {
-        if (paths === undefined || paths.includes('/')) await control.call('vfs/forget', { fs: `${remoteName(record)}:` });
-        else for (const path of new Set(paths)) await control.call('vfs/forget', { fs: `${remoteName(record)}:`, dir: path.replace(/^\//, '') });
+      const owned = (await activePoints()).filter(point => local.some(record =>
+        equalPoint(point.MountPoint, record.view.mountPoint) && point.Fs === `${remoteName(record)}:`));
+      for (const { Fs: fs } of owned) {
+        if (paths === undefined || paths.includes('/')) await control.call('vfs/forget', { fs });
+        else for (const path of new Set(paths)) await control.call('vfs/forget', { fs, dir: path.replace(/^\//, '') });
       }
+      if (platform !== 'win32' || !owned.length || !changes?.length) return;
+      // An active RC process can survive a desktop upgrade. Discover its actual
+      // capability without replacing its binary or interrupting its mounts.
+      const { commands } = await control.call<{ commands: { Path: string }[] }>('rc/list');
+      if (!commands.some(command => command.Path === 'mount/notify')) return;
+      const outcomes = await Promise.allSettled(owned.map(({ MountPoint: mountPoint, Fs: fs }) =>
+        control.call('mount/notify', { mountPoint, fs, changes })));
+      // A mount disappearing during notification must not suppress another mount's event.
+      const failure = outcomes.find(outcome => outcome.status === 'rejected');
+      if (failure) throw failure.reason;
     }),
     close: () => serialize(async () => {
       for (const record of records) if (record.view.state !== 'stopped') await stop(record);

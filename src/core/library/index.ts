@@ -1,10 +1,10 @@
 import { z } from 'zod';
 import type { ByteRange, FileInfo, Outcome, ReadResult } from '@musicfs/plugin-api';
 import type { Sources, SourceStamp } from '../sources';
-import { createPublishedViews, namedView, type NamedView, type PublishedViewLimits } from './published-views';
+import { createPublishedViews, namedView, projectPublishedEntries, type NamedView, type PublishedViewLimits } from './published-views';
 import { createRefreshes } from './refresh';
 import { createRefreshSchedules, type RefreshScheduleStore } from './schedules';
-import { createFileNaming, parseFileNamingPolicy, projectFileNames, type NamingStore } from './file-naming';
+import { createFileNaming, parseFileNamingPolicy, type NamingStore } from './file-naming';
 import type { FileNamingPreview } from '../../contracts/file-naming';
 import type { SourceDirectoryListing } from '../../contracts/management';
 import { assertInfo } from './file-info';
@@ -168,10 +168,7 @@ export function createLibrary(sources: Sources, store: LibraryStore & RefreshSto
   }
   const publishedViews = createPublishedViews<Child>(store, snapshot, (value, key, policy) => {
     const modifiedAt = value.contentModifiedAt ?? value.completedAt;
-    return value.kind === 'roots'
-      ? value.items.map(root => ({ id: root.sourceId, name: root.name, modifiedAt,
-        target: { kind: 'directory', stamp: value.stamp, ref: root.directoryRef } }))
-      : projectFileNames(value.items, policy).map(entry => ({ id: entry.entryId, name: entry.name,
+    return projectPublishedEntries(value, policy).map(entry => ({ id: entry.id, name: entry.name,
         ...(entry.namingIdentity === undefined ? {} : { namingIdentity: entry.namingIdentity }),
         modifiedAt: entry.kind === 'file' ? entry.info?.modifiedAt ?? modifiedAt : modifiedAt,
         target: entry.kind === 'directory' ? { kind: 'directory', stamp: value.stamp, ref: entry.directoryRef }

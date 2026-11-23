@@ -42,6 +42,9 @@ export type MountCacheStatus = {
   message: string | null;
 };
 
+/** A real visible entry name added to or removed from a committed local listing. */
+export type MountEntryChange = { path: string; kind: 'file' | 'directory'; action: 'added' | 'removed' };
+
 export interface MountManager {
   list(): Promise<MountView[]>;
   mount(input: MountInput): Promise<MountView>;
@@ -54,7 +57,9 @@ export interface MountManager {
   cacheStatus(id: string): Promise<MountCacheStatus>;
   clearCache(id: string): Promise<MountView>;
   refresh(id: string): Promise<void>;
-  /** Omitted paths refresh all listings; otherwise invalidate only these visible folders. */
-  refreshLocal(paths?: readonly string[]): Promise<void>;
+  /** Whether publication should capture entry names for a local mount's native listeners. */
+  wantsLocalChanges?(): boolean;
+  /** Omitted paths refresh all listings; when supplied, notify real changes after invalidating listings. */
+  refreshLocal(paths?: readonly string[], changes?: readonly MountEntryChange[]): Promise<void>;
   close(): Promise<void>;
 }

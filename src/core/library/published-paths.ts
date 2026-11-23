@@ -1,11 +1,15 @@
 import type { Sources, SourceStamp } from '../sources';
-import type { LibraryStore, LayoutNode, SnapshotKey } from './types';
-import { namedView } from './published-views';
-import { projectFileNames } from './file-naming';
+import type { LibraryStore, Layout, LayoutNode, Snapshot, SnapshotKey } from './types';
+import type { FileNamingPolicy } from '../../contracts/file-naming';
+import type { MountEntryChange } from '../../contracts/mounts';
+import { namedView, projectPublishedEntries } from './published-views';
 
 /** Map a publication to visible folders using saved snapshots only; never warm a source. */
 export async function publishedPaths(sources: Pick<Sources, 'instances'>, store: LibraryStore, stamp: SourceStamp, key: SnapshotKey): Promise<string[]> {
-  const layout = await store.layout();
+  return resolvePaths(sources, store, stamp, key, await store.layout());
+}
+
+async function resolvePaths(sources: Pick<Sources, 'instances'>, store: LibraryStore, stamp: SourceStamp, key: SnapshotKey, layout: Layout): Promise<string[]> {
   const starts: { path: string; sourceId: string; directoryRef?: string }[] = [];
   let instancePath: string | undefined;
   if (layout.nodes === null) {
@@ -28,10 +32,10 @@ export async function publishedPaths(sources: Pick<Sources, 'instances'>, store:
   const roots = (await store.snapshot(stamp.id, { kind: 'roots', ref: '' }))?.value;
   if (!roots || roots.kind !== 'roots' || roots.stamp.epoch !== stamp.epoch || roots.stamp.pluginRevision !== stamp.pluginRevision
     || roots.stamp.pluginGeneration !== stamp.pluginGeneration) return [];
-  const namedRoots = await namedView(roots.items.map(root => ({ ...root, id: root.sourceId })));
-  const pending = instancePath ? namedRoots.entries.map(root => ({ path: instancePath + '/' + root.pathName, ref: root.directoryRef, ancestors: new Set<string>() }))
+  const namedRoots = (await namedView(projectPublishedEntries(roots))).entries.filter(root => root.kind === 'directory');
+  const pending = instancePath ? namedRoots.map(root => ({ path: instancePath + '/' + root.pathName, ref: root.directoryRef, ancestors: new Set<string>() }))
     : starts.flatMap(start => {
-      const root = namedRoots.entries.find(root => root.sourceId === start.sourceId);
+      const root = namedRoots.find(root => root.id === start.sourceId);
       return root ? [{ path: start.path, ref: start.directoryRef ?? root.directoryRef, ancestors: new Set<string>() }] : [];
     });
   const saved = new Map<string, Promise<{ pathName: string; directoryRef: string }[]>>();
@@ -43,8 +47,7 @@ export async function publishedPaths(sources: Pick<Sources, 'instances'>, store:
         if (!snapshot || snapshot.kind !== 'directory' || snapshot.stamp.epoch !== stamp.epoch
           || snapshot.stamp.pluginRevision !== stamp.pluginRevision || snapshot.stamp.pluginGeneration !== stamp.pluginGeneration) return [];
         const header = await store.snapshotHeader(stamp.id, { kind: 'directory', ref });
-        const entries = await namedView(projectFileNames(snapshot.items, header?.fileNamingPolicy ?? { mode: 'original' })
-          .map(entry => ({ ...entry, id: entry.entryId })));
+        const entries = await namedView(projectPublishedEntries(snapshot, header?.fileNamingPolicy));
         return entries.entries.flatMap(entry => entry.kind === 'directory' ? [{ pathName: entry.pathName, directoryRef: entry.directoryRef }] : []);
       })();
       saved.set(ref, value);
@@ -60,4 +63,26 @@ export async function publishedPaths(sources: Pick<Sources, 'instances'>, store:
     for (const child of await directories(current.ref)) pending.push({ path: current.path + '/' + child.pathName, ref: child.directoryRef, ancestors });
   }
   return [...new Set(paths)];
+}
+
+/** Compare names in the visible listing, not source IDs or unprojected names. */
+export async function publishedUpdate(sources: Pick<Sources, 'instances'>, store: LibraryStore, stamp: SourceStamp, key: SnapshotKey,
+  { current, previous, policy }: { current: Snapshot; previous: Snapshot | null; policy?: FileNamingPolicy | undefined }) {
+  const layout = await store.layout();
+  const paths = await resolvePaths(sources, store, stamp, key, layout);
+  const changes: MountEntryChange[] = [];
+  // A custom layout displays its saved aliases, not the source's root names.
+  if (!paths.length || key.kind === 'roots' && layout.nodes !== null) return { paths, changes };
+  const [after, before] = await Promise.all([
+    namedView(projectPublishedEntries(current, policy)),
+    namedView(previous ? projectPublishedEntries(previous, policy) : [])
+  ]);
+  const children = [
+    ...before.entries.flatMap(entry => after.byName.get(entry.pathName)?.kind === entry.kind ? []
+      : [{ name: entry.pathName, kind: entry.kind, action: 'removed' as const }]),
+    ...after.entries.flatMap(entry => before.byName.get(entry.pathName)?.kind === entry.kind ? []
+      : [{ name: entry.pathName, kind: entry.kind, action: 'added' as const }])
+  ];
+  for (const path of paths) for (const { name, kind, action } of children) changes.push({ path: `${path}/${name}`, kind, action });
+  return { paths, changes };
 }

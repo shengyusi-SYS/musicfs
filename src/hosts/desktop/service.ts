@@ -5,7 +5,7 @@ import { serveStatic } from '@hono/bun';
 import { createExtensions } from '../../core/extensions';
 import { createSources } from '../../core/sources';
 import { createLibrary } from '../../core/library';
-import { publishedPaths } from '../../core/library/published-paths';
+import { publishedPaths, publishedUpdate } from '../../core/library/published-paths';
 import { openSqlite } from '../../infrastructure/persistence/sqlite';
 import { sha256 } from '../../infrastructure/sha256';
 import { readPackage, DEFAULT_PACKAGE_LIMITS } from '../../infrastructure/archives';
@@ -83,13 +83,23 @@ export async function createDesktopService(input: { directory: string; adminToke
       return saved;
     },
     commitRefresh(...args: Parameters<typeof store.commitRefresh>) {
-      const task = input.mounts && args[2]?.publish ? args[0].task : null;
-      const previousId = task ? store.snapshotHeader(args[0].stamp.id, task.key)?.id : undefined;
+      const mounts = input.mounts;
+      const { stamp, task } = args[0];
+      if (!mounts || !task || !args[2]?.publish) return store.commitRefresh(...args);
+      const { key } = task;
+      const previousId = store.snapshotHeader(stamp.id, key)?.id;
+      // The commit retires replaced snapshot rows. Only capture them for a live native consumer.
+      const previous = mounts.wantsLocalChanges?.() ? (previousId === undefined ? null : store.snapshot(stamp.id, key)?.value ?? null) : undefined;
       const result = store.commitRefresh(...args);
+      const published = result === 'committed' ? store.snapshotHeader(stamp.id, key) : null;
       // Preserve mounted listings when a successful refresh publishes unchanged contents.
-      if (result === 'committed' && task && store.snapshotHeader(args[0].stamp.id, task.key)?.id !== previousId) {
-        void publishedPaths(sources, store, args[0].stamp, task.key).then(paths => input.mounts!.refreshLocal(paths))
-          .catch(error => logger.warning('Changed folder notification failed', errorFields(error)));
+      if (published && published.id !== previousId) {
+        const current = previous === undefined ? undefined : store.snapshot(stamp.id, key)?.value;
+        const update = current && previous !== undefined
+          ? publishedUpdate(sources, store, stamp, key, { current, previous, policy: published.fileNamingPolicy })
+            .then(({ paths, changes }) => mounts.refreshLocal(paths, changes))
+          : publishedPaths(sources, store, stamp, key).then(paths => mounts.refreshLocal(paths));
+        void update.catch(error => logger.warning('Changed folder notification failed', errorFields(error)));
       }
       return result;
     } }, undefined, { execution: 'deferred', sha256, publishedViews: { views: 32, estimatedBytes: 32 * 1024 * 1024 } });

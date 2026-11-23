@@ -484,6 +484,53 @@ test('Windows mount requests keep drive letters and normalize Windows directory 
   expect(requests.at(-1)?.mountOpt).toMatchObject({ VolumeName: '这是超过原生卷标长度' });
 });
 
+test('Windows publication invalidates owned local aliases before notifying the active mount, and tolerates older RC processes', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'musicfs-windows-notify-'));
+  cleanup.push(() => rm(directory, { recursive: true, force: true }));
+  const local = { kind: 'local' as const };
+  const remote = { kind: 'remote' as const, ...localConnection() };
+  const records = [local, local, remote].map((source, index) => {
+    const mountPoint = ['Z:', 'Y:', 'X:'][index]!;
+    const config = { mountPoint, source };
+    return { input: { ...config, mountPoint: index === 0 ? '*' : mountPoint }, mayBeMounted: true,
+      view: { id: crypto.randomUUID(), ...config, name: 'Fixture', state: 'mounted' } };
+  });
+  await writePrivateJson(join(directory, 'mounts.json'), records);
+  const remoteName = (index: number) => `musicfs_${records[index]!.view.id.replaceAll('-', '')}:`;
+  const points = [{ MountPoint: 'z:', Fs: remoteName(0) }, { MountPoint: 'Y:', Fs: 'not-owned:' }, { MountPoint: 'X:', Fs: remoteName(2) }];
+  const fake = fakeControl();
+  let commands = [{ Path: 'mount/notify' }];
+  let disappeared: string | undefined;
+  const control: RcloneControl = { ...fake.control, async call<T>(method: string, parameters?: Record<string, unknown>) {
+    if (method === 'mount/listmounts') return { mountPoints: points } as T;
+    if (method === 'rc/list') return { commands } as T;
+    const result = await fake.control.call<T>(method, parameters);
+    if (method === 'mount/notify' && parameters?.mountPoint === disappeared) throw new Error('Mount disappeared');
+    return result;
+  } };
+  const manager = await createMountManager({ directory, binary: 'unused', platform: 'win32', control, localConnection, manageControl: false });
+  cleanup.push(async () => { points.length = 0; await manager.close(); });
+  expect(manager.wantsLocalChanges?.()).toBe(true);
+  const changes = [{ path: '/Alias/曲.wav', kind: 'file' as const, action: 'added' as const }];
+  await manager.refreshLocal(['/Alias', '/Other', '/Alias'], changes);
+  expect(fake.calls.splice(0)).toEqual([
+    { method: 'vfs/forget', parameters: { fs: remoteName(0), dir: 'Alias' } },
+    { method: 'vfs/forget', parameters: { fs: remoteName(0), dir: 'Other' } },
+    { method: 'mount/notify', parameters: { mountPoint: 'z:', fs: remoteName(0), changes } }
+  ]);
+  commands = [];
+  await manager.refreshLocal(['/Alias'], changes);
+  expect(fake.calls.splice(0)).toEqual([{ method: 'vfs/forget', parameters: { fs: remoteName(0), dir: 'Alias' } }]);
+  commands = [{ Path: 'mount/notify' }];
+  points[1]!.Fs = remoteName(1);
+  disappeared = points[0]!.MountPoint;
+  await expect(manager.refreshLocal(['/Alias'], changes)).rejects.toThrow('Mount disappeared');
+  expect(fake.calls.map(call => [call.method, call.parameters.fs])).toEqual([
+    ['vfs/forget', remoteName(0)], ['vfs/forget', remoteName(1)],
+    ['mount/notify', remoteName(0)], ['mount/notify', remoteName(1)]
+  ]);
+});
+
 test('rclone RC disk-full errors reach management HTTP without exposing private details or changing busy and dependency classification', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'musicfs-desktop-rc-errors-'));
   cleanup.push(() => rm(directory, { recursive: true, force: true }));

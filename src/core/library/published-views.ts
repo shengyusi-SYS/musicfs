@@ -3,6 +3,8 @@ import type { SourceStamp } from '../sources';
 import { nameEntries } from './names';
 import { LibraryError, type LibraryStore, type Snapshot, type SnapshotKey } from './types';
 import type { FileNamingPolicy } from '../../contracts/file-naming';
+import type { Entry } from '@musicfs/plugin-api';
+import { projectFileNames } from './file-naming';
 
 type Named<T> = T & { pathName: string };
 export type NamedView<T> = { entries: Named<T>[]; byName: ReadonlyMap<string, Named<T>> };
@@ -16,6 +18,15 @@ const matches = (snapshot: Pick<Snapshot, 'stamp' | 'id'>, load: Load) => snapsh
 export async function namedView<T extends { id: string; name: string }>(entries: T[]): Promise<NamedView<T>> {
   const named = await nameEntries(entries);
   return { entries: named, byName: new Map(named.map(entry => [entry.pathName, entry])) };
+}
+
+type PublishedEntry = (Entry | { kind: 'directory'; name: string; directoryRef: string }) & { id: string; namingIdentity?: string };
+
+/** DAV listing, publication paths and entry changes use the same view projection. */
+export function projectPublishedEntries(snapshot: Snapshot, policy: FileNamingPolicy = originalNames): PublishedEntry[] {
+  return snapshot.kind === 'roots'
+    ? snapshot.items.map(root => ({ kind: 'directory', id: root.sourceId, name: root.name, directoryRef: root.directoryRef }))
+    : projectFileNames(snapshot.items, policy).map(entry => ({ ...entry, id: entry.entryId }));
 }
 
 /** Published identity is authoritative; the bounded in-memory index only avoids rebuilding its view. */

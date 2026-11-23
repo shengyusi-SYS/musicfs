@@ -14,6 +14,7 @@ test('desktop schedules progress without a page and retain mount listings when p
   const unused = async (): Promise<never> => { throw new Error('Mount lifecycle is outside this publication probe'); };
   const mounts: MountManager = { list: async () => [], mount: unused, remount: unused, unmount: unused, remove: unused,
     rename: unused, configureAutoMount: unused, configureCache: unused, cacheStatus: unused, clearCache: unused, refresh: unused, close: async () => {},
+    wantsLocalChanges: () => true,
     async refreshLocal(paths) {
       notifiedPaths.push(paths);
       const published = service?.store.snapshot(instanceId, { kind: 'directory', ref: '/' })?.value;
