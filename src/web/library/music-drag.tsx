@@ -2,7 +2,7 @@ import { t } from '../i18n';
 import { useEffect, useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
 import { draggable, dropTargetForElements } from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
 import { setCustomNativeDragPreview } from '@atlaskit/pragmatic-drag-and-drop/element/set-custom-native-drag-preview';
-import type { Placement } from '../pages/layout-draft';
+import type { Placement } from './layout-draft';
 import type { SourceDirectory } from './music-listing';
 
 export type SourceDrag = { type: 'music-source'; instanceId: string; roots: SourceDirectory[]; onAdded?: () => void };

@@ -6,7 +6,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { PluginInstallation, Status } from '../../contracts/management';
 import type { PluginChange } from '../../contracts/plugin-changes';
 import type { Api } from '../api';
-import { Failure } from './feedback';
+import { Failure } from '../components/feedback';
 import './plugin-installer.css';
 
 type PackageInput = { kind: 'file'; file: File } | { kind: 'url'; url: string };

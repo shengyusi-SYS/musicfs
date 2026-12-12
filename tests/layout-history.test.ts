@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import type { Layout, LayoutNode } from '../src/contracts/management';
-import { beginBatch, cancelBatch, changed, committed, editLayout, editorFor, travelLayout } from '../src/web/components/layout-history';
+import { beginBatch, cancelBatch, changed, committed, editLayout, editorFor, travelLayout } from '../src/web/library/layout-history';
 
 const folder = (name: string): LayoutNode[] => [{ kind: 'group', id: 'playlist', name, children: [] }];
 const automatic: Layout = { revision: 0, nodes: null };

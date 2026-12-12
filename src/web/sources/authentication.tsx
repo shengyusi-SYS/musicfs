@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AuthenticationAction, AuthenticationSession, SourceInstance } from '../../contracts/management';
 import type { Api } from '../api';
 import { ApiError } from '../api';
-import { Failure } from './feedback';
+import { Failure } from '../components/feedback';
 
 const SchemaForm = lazy(() => import('./schema-form'));
 const keyOf = (id: string) => ['authentication', id];

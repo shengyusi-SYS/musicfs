@@ -4,7 +4,7 @@ import { Alert, App, Button, Form, InputNumber, Radio, Result, Skeleton, Typogra
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { DesktopNetworkSettings, DesktopNetworkView } from '../../contracts/desktop';
 import { ApiError, type Api } from '../api';
-import { Failure } from './feedback';
+import { Failure } from '../components/feedback';
 
 type NetworkForm = { access: 'local' | 'lan'; port: number };
 

@@ -4,7 +4,7 @@ import { App, Button, Dropdown, type MenuProps } from 'antd';
 import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, EditOutlined, FolderAddOutlined, MoreOutlined, SwapOutlined } from '@ant-design/icons';
 import type { LayoutNode } from '../../contracts/management';
 import { t } from '../i18n';
-import { appendNodes, canMove, editNode, locateNode, moveNode, moveToFolder, type Placement } from '../pages/layout-draft';
+import { appendNodes, canMove, editNode, locateNode, moveNode, moveToFolder, type Placement } from './layout-draft';
 import { layoutLocation, type MusicLocation } from './music-navigation';
 import { AddToFolder, MoveFolder, NameFolder } from './music-layout-controls';
 import { MusicDropTarget, MusicLayoutDrag, type SourceDrag } from './music-drag';

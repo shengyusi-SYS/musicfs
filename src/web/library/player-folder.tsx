@@ -3,7 +3,7 @@ import { Button, Empty, Input } from 'antd';
 import { FolderAddOutlined, FolderFilled, HolderOutlined, LinkOutlined, SearchOutlined } from '@ant-design/icons';
 import type { LayoutNode, SourceInstance } from '../../contracts/management';
 import { t } from '../i18n';
-import { canMove, findNode, locateNode } from '../pages/layout-draft';
+import { canMove, findNode, locateNode } from './layout-draft';
 import { layoutLocation, type MusicLocation } from './music-navigation';
 import { MusicDropTarget } from './music-drag';
 import { LibraryPath } from './library-toolbar';

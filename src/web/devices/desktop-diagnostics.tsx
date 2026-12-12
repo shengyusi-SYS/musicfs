@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { DiagnosticSettings } from '../../contracts/diagnostics';
 import type { Api } from '../api';
 import { t } from '../i18n';
-import { Failure } from './feedback';
+import { Failure } from '../components/feedback';
 
 export default function DesktopDiagnostics({ api }: { api: Api }) {
   const client = useQueryClient(); const { message } = App.useApp();

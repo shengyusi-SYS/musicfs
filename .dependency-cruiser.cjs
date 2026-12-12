@@ -26,6 +26,13 @@ module.exports = {
       to: { path: '^src/hosts/desktop/|^src/infrastructure/persistence/sqlite', reachable: true } },
     { name: 'web-has-no-backend', severity: 'error',
       from: { path: '^src/web/' }, to: { path: '^src/(core|application|hosts|infrastructure|transport)/' } },
+    { name: 'web-pages-compose-features', severity: 'error',
+      from: { path: '^src/web/(library|devices|plugins|sources|components)/' }, to: { path: '^src/web/(pages/|shell\\.)' } },
+    { name: 'web-components-are-shared', severity: 'error',
+      from: { path: '^src/web/components/' }, to: { path: '^src/web/(library|devices|plugins|sources)/' } },
+    { name: 'layout-model-is-independent', severity: 'error',
+      from: { path: '^src/web/library/layout-(draft|history)\\.ts$' },
+      to: { path: '^src/web/(?!library/layout-(draft|history)\\.ts$)|node_modules/(react|antd|@tanstack)/' } },
     { name: 'dav-is-fetch-native', severity: 'error',
       from: { path: '^src/transport/dav/' }, to: { path: '^(node:|bun:)|node_modules/(nephele|@nephele)/' } }
   ],

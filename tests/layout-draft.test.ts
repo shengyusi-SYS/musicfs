@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import type { LayoutNode } from '../src/contracts/management';
-import { appendNodes, filterNodes, folderOptions, locateNode, moveNode, moveToFolder } from '../src/web/pages/layout-draft';
+import { appendNodes, folderOptions, locateNode, moveNode, moveToFolder } from '../src/web/library/layout-draft';
 
 test('moving a content reference across groups preserves its identity and the other occurrences', () => {
   const first: LayoutNode = { kind: 'source', id: 'first', name: '入口', instanceId: 'a', sourceId: 'root' };
@@ -31,13 +31,11 @@ test('batch additions and explicit moves keep source occurrences and insertion o
   expect(original[0]).toMatchObject({ children: [] });
 });
 
-test('tree search retains ancestors while move destinations exclude the moved subtree', () => {
+test('move destinations exclude the moved subtree', () => {
   const original: LayoutNode[] = [{ kind: 'group', id: 'parent', name: '常听', children: [
     { kind: 'group', id: 'child', name: '摇滚', children: [] },
     { kind: 'source', id: 'source', name: '喜欢的音乐', instanceId: 'a', sourceId: 'likes' }
   ] }, { kind: 'group', id: 'other', name: '其他', children: [] }];
-  expect(filterNodes(original, '喜欢')).toMatchObject([{ id: 'parent', children: [{ id: 'source', name: '喜欢的音乐' }] }]);
-  expect(filterNodes(original, '常听')).toEqual([original[0]!]);
   expect(folderOptions(original, 'parent')).toEqual([{ value: 'other', title: '其他', children: [] }]);
   expect(moveToFolder(original, 'parent', 'child')).toBe(original);
 });

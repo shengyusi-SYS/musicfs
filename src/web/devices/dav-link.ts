@@ -1,4 +1,4 @@
-import type { DavCredentials } from '../contracts/dav-access';
+import type { DavCredentials } from '../../contracts/dav-access';
 
 /** URL userinfo is plain connection data; the URL implementation handles escaping. */
 export function davImportUrl(address: string, credentials: DavCredentials): string {

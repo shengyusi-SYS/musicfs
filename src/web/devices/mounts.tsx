@@ -8,7 +8,7 @@ import { CACHE_YEAR_HOURS, MOUNT_FILE_CACHE_MIB, directoryCacheDefault } from '.
 import type { MountCacheSettings, MountInput, MountView } from '../../contracts/mounts';
 import type { DisplayMessage } from '@musicfs/plugin-api';
 import { Failure } from '../components/feedback';
-import { CacheSummary, MountCacheFields } from '../components/cache-settings';
+import { CacheSummary, MountCacheFields } from './cache-settings';
 
 const labels: Record<MountView['state'], string> = { get starting() { return t("正在挂载"); }, get mounted() { return t("已挂载"); }, get unmounting() { return t("正在卸载"); }, get stopped() { return t("已卸载"); }, get error() { return t("挂载失败"); } };
 type Fields = { name?: string; mountPoint?: string; autoMount: boolean; directoryCacheSeconds: number; fileCacheMaxMiB: number; fileCacheMaxAgeHours: number; url?: string; username?: string; password?: string };

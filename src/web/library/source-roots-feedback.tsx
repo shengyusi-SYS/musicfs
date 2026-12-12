@@ -1,6 +1,6 @@
 import type { Api } from '../api';
 import type { SourceInstance } from '../../contracts/management';
-import { Failure } from './feedback';
+import { Failure } from '../components/feedback';
 import { pendingRefreshId, RefreshProgress, usePersistentRefresh } from './refresh';
 
 type Props = { api: Api; reload(): void; instances: SourceInstance[]; login(instance: SourceInstance): void };

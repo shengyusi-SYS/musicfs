@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { UpdateRule } from '../../contracts/refresh-policy';
 import type { RefreshView } from '../../contracts/refreshes';
 import type { Api } from '../api';
-import { Failure } from './feedback';
+import { Failure } from '../components/feedback';
 import { RefreshProgress, usePersistentRefresh } from './refresh';
 import { ruleTargetLabel, ruleTimingLabel, UpdateRuleEditor } from './update-rule-editor';
 

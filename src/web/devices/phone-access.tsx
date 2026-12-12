@@ -3,7 +3,7 @@ import { useEffect, useId, useState } from 'react';
 import { Button, Modal, QRCode, Select, Skeleton, Space, Typography } from 'antd';
 import { useQuery } from '@tanstack/react-query';
 import type { Api } from '../api';
-import { Failure } from './feedback';
+import { Failure } from '../components/feedback';
 
 export function PhoneAccess({ api, onClose, openSettings }: { api: Api; onClose(): void; openSettings(): void }) {
   const id = useId();

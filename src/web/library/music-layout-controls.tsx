@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Button, Input, Modal, Radio, TreeSelect, Typography } from 'antd';
 import { CloseOutlined, FolderOutlined, FolderAddOutlined } from '@ant-design/icons';
 import type { LayoutNode } from '../../contracts/management';
-import { folderOptions } from '../pages/layout-draft';
+import { folderOptions } from './layout-draft';
 
 export function NameFolder({ name, commit, close }: { name?: string; commit(name: string): void; close(): void }) {
   const [value, setValue] = useState(name ?? '');

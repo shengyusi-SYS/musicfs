@@ -8,7 +8,7 @@ import { t } from '../i18n';
 import { pendingRefreshId, usePersistentRefresh } from './refresh';
 import { childLayoutLocation, exportedMusic, locationKey, sourceLocation, type MusicLocation } from './music-navigation';
 import { listingQuery, layoutSource, rootsQuery, rootListing, sourceDirectory, type SourceRoot } from './music-listing';
-import { locateNode } from '../pages/layout-draft';
+import { locateNode } from './layout-draft';
 import type { LibraryLayout } from './use-library-layout';
 import type { LayoutActions } from './use-layout-actions';
 import { MusicDropTarget, MusicSourceDrag, sourceDrag } from './music-drag';

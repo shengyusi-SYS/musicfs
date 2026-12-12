@@ -4,7 +4,7 @@ import { AppstoreOutlined, MoreOutlined, PlusOutlined, UploadOutlined } from '@a
 import { useQuery } from '@tanstack/react-query';
 import type { Api } from '../api';
 import { Failure } from '../components/feedback';
-import { usePluginActions } from '../components/plugin-actions';
+import { usePluginActions } from '../plugins/plugin-actions';
 import './plugins.css';
 
 export default function Plugins({ api, addSource }: { api: Api; addSource(pluginId: string): void }) {

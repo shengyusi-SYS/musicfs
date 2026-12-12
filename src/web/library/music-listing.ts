@@ -3,7 +3,7 @@ import { useQuery, type QueryClient } from '@tanstack/react-query';
 import type { DirectoryStatus, LayoutNode, SourceInstance } from '../../contracts/management';
 import type { RefreshView } from '../../contracts/refreshes';
 import { ApiError, type Api } from '../api';
-import { findNode } from '../pages/layout-draft';
+import { findNode } from './layout-draft';
 import { childLayoutLocation, exportedLocation, sourceLocation, type MusicEntry, type MusicLocation } from './music-navigation';
 
 export type SourceRoot = Awaited<ReturnType<Api['roots']>>[number];

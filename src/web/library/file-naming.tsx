@@ -4,7 +4,7 @@ import { App, Button, Collapse, Empty, Form, Input, InputNumber, List, Select, S
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { DEFAULT_TEMPLATE_POLICY, type FileNamingPolicy, type FileNamingSettings } from '../../contracts/file-naming';
 import type { Api } from '../api';
-import { Failure } from './feedback';
+import { Failure } from '../components/feedback';
 
 export function NamingSettings({ api, instanceId, directoryRef, close }: {
   api: Api; instanceId: string; directoryRef?: string | undefined;

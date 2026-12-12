@@ -37,19 +37,6 @@ export function moveToFolder(nodes: LayoutNode[], id: string, parentId: string |
   if (!found || found.parentId === parentId || parentId !== null && !canMove(nodes, id, parentId, 'inside')) return nodes;
   return appendNode(editNode(nodes, id, () => null), parentId, found.node);
 }
-export function filterNodes(nodes: LayoutNode[], query: string): LayoutNode[] {
-  const needle = query.trim().toLocaleLowerCase();
-  if (!needle) return nodes;
-  return nodes.flatMap(node => {
-    if (node.name.toLocaleLowerCase().includes(needle)) return [node];
-    if (node.kind !== 'group') return [];
-    const children = filterNodes(node.children, needle);
-    return children.length ? [{ ...node, children }] : [];
-  });
-}
-export function groupIds(nodes: LayoutNode[]): string[] {
-  return nodes.flatMap(node => node.kind === 'group' ? [node.id, ...groupIds(node.children)] : []);
-}
 export type FolderOption = { value: string; title: string; children?: FolderOption[] };
 export function folderOptions(nodes: LayoutNode[], exclude?: string): FolderOption[] {
   return nodes.flatMap(node => node.kind === 'group' && node.id !== exclude

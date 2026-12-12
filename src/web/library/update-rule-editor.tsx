@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { SourceInstance } from '../../contracts/management';
 import { sameUpdateTarget, type UpdateRule, type UpdateRuleInput, type UpdateTarget, type UpdateTiming } from '../../contracts/refresh-policy';
 import { ApiError, type Api } from '../api';
-import { Failure } from './feedback';
+import { Failure } from '../components/feedback';
 
 const weekdays = () => [t("周日"), t("周一"), t("周二"), t("周三"), t("周四"), t("周五"), t("周六")];
 const localTimezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Shanghai';

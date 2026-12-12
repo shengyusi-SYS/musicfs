@@ -5,12 +5,12 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { SourceInstance } from '../../contracts/management';
 import type { Api } from '../api';
 import { t } from '../i18n';
-import { SourceEditor } from './source-editor';
+import { SourceEditor } from '../sources/source-editor';
 import { MusicInspector } from './music-inspector';
 import { exportedMusic, sourceLocation, type MusicLocation } from './music-navigation';
 import type { MusicListing } from './music-listing';
 
-const Authentication = lazy(() => import('./authentication'));
+const Authentication = lazy(() => import('../sources/authentication'));
 type Panel = { kind: 'create'; pluginId?: string } | { kind: 'settings'; instance: SourceInstance; directoryRef?: string | undefined; label: string }
   | { kind: 'login'; instance: SourceInstance; reauthorize: boolean };
 export type SourceActions = ReturnType<typeof useSourceActions>;

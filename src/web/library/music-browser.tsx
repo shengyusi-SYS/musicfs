@@ -7,11 +7,11 @@ import { FolderAddOutlined, AppstoreOutlined, UnorderedListOutlined, SortAscendi
 import { useQuery } from '@tanstack/react-query';
 import type { LayoutNode, SourceInstance } from '../../contracts/management';
 import type { Api } from '../api';
-import { Failure } from './feedback';
+import { Failure } from '../components/feedback';
 import { pendingRefreshId, RefreshProgress, usePersistentRefresh } from './refresh';
 import { locationKey, type MusicEntry, type MusicLocation } from './music-navigation';
 import { sourceDirectory, useMusicListing, type SourceDirectory } from './music-listing';
-import { findNode } from '../pages/layout-draft';
+import { findNode } from './layout-draft';
 import type { SourceActions } from './source-actions';
 import type { LayoutActions } from './use-layout-actions';
 import { matchesTrack, TrackFormat, TrackHeaders, TrackMode, TrackName } from './track-list';

@@ -19,7 +19,7 @@ const icons = { library: <CustomerServiceOutlined />, connection: <LinkOutlined 
 const widthKey = 'musicfs.sidebar.width';
 const collapsedKey = 'musicfs.sidebar.collapsed';
 
-const Sidebar = createContext<{ slot: HTMLElement | null; close(): void; expand(): void }>({ slot: null, close() {}, expand() {} });
+const Sidebar = createContext<{ slot: HTMLElement | null; close(): void }>({ slot: null, close() {} });
 export const useSidebar = () => useContext(Sidebar);
 
 type FrameProps = {
@@ -66,7 +66,7 @@ export function AppFrame({ page, navigate, dirty, status, state, service, childr
       {desktop && <div className="app-tools"><LanguageSwitch />{service}</div>}
     </footer>
   </aside>;
-  return <Sidebar.Provider value={{ slot: collapsed ? null : slot, close: () => setDrawer(false), expand: () => desktop ? collapse(false) : setDrawer(true) }}>
+  return <Sidebar.Provider value={{ slot: collapsed ? null : slot, close: () => setDrawer(false) }}>
     <div className={'workspace workspace-' + page + (collapsed ? ' compact' : '')}>
       {!desktop && <header className="mobile-header"><Button type="text" aria-label={t("打开导航")} icon={<MenuOutlined />} onClick={() => setDrawer(true)} />
         {brand}<div className="app-tools"><LanguageSwitch />{service}</div>

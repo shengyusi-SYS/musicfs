@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { MountCacheStatus } from '../../contracts/mounts';
 import type { ReadCacheSettings, ReadCacheStatus } from '../../contracts/read-cache';
 import type { Api } from '../api';
-import { Failure } from './feedback';
+import { Failure } from '../components/feedback';
 
 function CacheDuration({ value = 0, onChange, unit, id }: { value?: number; onChange?: (value: number) => void; unit: 'seconds' | 'hours'; id?: string }) {
   const day = unit === 'seconds' ? 86400 : 24;

@@ -6,11 +6,11 @@ import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient
 import { ErrorBoundary } from 'react-error-boundary';
 import { createApi, type Api } from './api';
 import { Failure } from './components/feedback';
-import { useLibrarySession } from './components/use-library-layout';
+import { useLibrarySession } from './library/use-library-layout';
 import { useWorkspaceNavigation } from './components/workspace-navigation';
-import { PhoneAccess } from './components/phone-access';
+import { PhoneAccess } from './devices/phone-access';
 import { AppFrame, Brand, titles } from './components/app-frame';
-import { PluginActions } from './components/plugin-actions';
+import { PluginActions } from './plugins/plugin-actions';
 import { LanguageSwitch } from './components/language-switch';
 import type { ManagementAccess, ManagementLogin } from '../contracts/management-auth';
 

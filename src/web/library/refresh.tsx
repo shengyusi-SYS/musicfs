@@ -4,7 +4,7 @@ import { Alert, Button, Progress, Space, Typography } from 'antd';
 import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { RefreshScope, RefreshView } from '../../contracts/refreshes';
 import type { Api } from '../api';
-import { Failure } from './feedback';
+import { Failure } from '../components/feedback';
 import { invalidateListings } from './music-listing';
 
 export { pendingRefreshId } from './music-listing';

@@ -1,7 +1,7 @@
 import { t } from '../i18n';
 import { useEffect, useState } from 'react';
 import type { LayoutNode, SourceInstance, TrackSummary } from '../../contracts/management';
-import { nodeTrail } from '../pages/layout-draft';
+import { nodeTrail } from './layout-draft';
 
 export type MusicTarget = { kind: 'export'; path: string } | { kind: 'source'; instanceId: string; directoryRef?: string; sourceId?: string }
   | { kind: 'layout'; nodeId: string; directoryRef?: string };

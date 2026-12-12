@@ -7,11 +7,11 @@ import type { DesktopPreferences } from '../../contracts/desktop';
 import type { ManagementAccount } from '../../contracts/management-auth';
 import type { Api } from '../api';
 import { t, messageText } from '../i18n';
-import DesktopNetwork from '../components/desktop-network';
+import DesktopNetwork from '../devices/desktop-network';
 import { Failure } from '../components/feedback';
-import { PhoneAccess } from '../components/phone-access';
-import { UpdateRules } from '../components/update-rules';
-import DesktopDiagnostics from '../components/desktop-diagnostics';
+import { PhoneAccess } from '../devices/phone-access';
+import { UpdateRules } from '../library/update-rules';
+import DesktopDiagnostics from '../devices/desktop-diagnostics';
 
 export default function Settings({ api, desktop, tab, setTab }: {
   api: Api; desktop: boolean; tab: string; setTab(value: string): void;

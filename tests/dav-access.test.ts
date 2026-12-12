@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createDesktopService } from '../src/hosts/desktop/service';
 import { createApi } from '../src/web/api';
-import { davImportUrl } from '../src/web/dav-link';
+import { davImportUrl } from '../src/web/devices/dav-link';
 
 test('player credentials change immediately, persist across desktop restarts and leave management access independent', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'musicfs-dav-access-'));

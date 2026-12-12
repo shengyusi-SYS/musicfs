@@ -2,9 +2,9 @@ import { expect, test } from 'bun:test';
 import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import type { LayoutNode, SourceInstance } from '../src/contracts/management';
 import { ApiError, type Api } from '../src/web/api';
-import { currentLayoutLocation, exportedMusic, layoutLocation, sourceLocation, type MusicLocation } from '../src/web/components/music-navigation';
-import { groupListing, invalidateListings, listingQuery, rootListing, sourceDirectory, sourcePerspective } from '../src/web/components/music-listing';
-import { editNode, moveToFolder } from '../src/web/pages/layout-draft';
+import { currentLayoutLocation, exportedMusic, layoutLocation, sourceLocation, type MusicLocation } from '../src/web/library/music-navigation';
+import { groupListing, invalidateListings, listingQuery, rootListing, sourceDirectory, sourcePerspective } from '../src/web/library/music-listing';
+import { editNode, moveToFolder } from '../src/web/library/layout-draft';
 
 const instance: SourceInstance = { id: 'account', pluginId: 'example', name: '音乐账号', epoch: 1, config: {} };
 const alias: LayoutNode = { id: 'alias', name: '我的歌单', kind: 'source', instanceId: instance.id, sourceId: 'playlists' };

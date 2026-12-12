@@ -7,8 +7,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Json } from '@musicfs/plugin-api';
 import type { PluginInspection, SourceInstance, Status } from '../../contracts/management';
 import { ApiError, type Api } from '../api';
-import { Failure } from './feedback';
-import { usePluginActions } from './plugin-actions';
+import { Failure } from '../components/feedback';
+import { usePluginActions } from '../plugins/plugin-actions';
 import './source-editor.css';
 
 const SchemaForm = lazy(() => import('./schema-form'));

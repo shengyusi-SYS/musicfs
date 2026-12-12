@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Layout, LayoutNode, SourceInstance } from '../../contracts/management';
 import { ApiError, type Api } from '../api';
-import { appendNodes } from '../pages/layout-draft';
+import { appendNodes } from './layout-draft';
 import { beginBatch, cancelBatch, changed, committed, editLayout, editorFor, travelLayout, type LayoutEditor } from './layout-history';
 
 type Write = { snapshot: LayoutEditor; intent: 'auto' | 'begin' | 'finish' };

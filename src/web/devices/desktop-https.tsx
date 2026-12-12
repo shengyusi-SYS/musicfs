@@ -2,7 +2,7 @@ import { t, currentLanguage } from '../i18n';
 import { Alert, App, Button, Collapse, Descriptions, Space, Tag, Typography } from 'antd';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, type Api } from '../api';
-import { Failure } from './feedback';
+import { Failure } from '../components/feedback';
 import { WINDOWS_WEBDAV_FILE_LIMIT } from '../../contracts/desktop-https';
 
 const fileLimit = (bytes: number | null) => bytes === null ? t("未检测") : t("{{value0}} 字节（{{value1}} MiB）", { value0: bytes.toLocaleString(currentLanguage()), value1: (bytes / 1024 ** 2).toLocaleString(currentLanguage(), { maximumFractionDigits: 1 }) });

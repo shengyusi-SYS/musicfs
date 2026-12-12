@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Drawer, Tabs } from 'antd';
 import type { SourceInstance } from '../../contracts/management';
 import type { Api } from '../api';
-import { SourceSettings } from './source-editor';
+import { SourceSettings } from '../sources/source-editor';
 import { NamingSettings } from './file-naming';
 import { UpdateRuleSettings } from './update-rule-editor';
 
