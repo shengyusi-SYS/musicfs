@@ -11,7 +11,6 @@ The Worker serves the same library, management interface and WebDAV over HTTPS. 
 1. Connect GitHub and Cloudflare to create your repository copy, Worker and D1 database.
 2. Choose and save `ADMIN_TOKEN` for management and `DAV_USERNAME` / `DAV_PASSWORD` for players. [Create an API token](https://dash.cloudflare.com/profile/api-tokens/) in Cloudflare with **Account → Workers Scripts → Edit** permission for this account. Paste it into `CF_API_TOKEN` to let the Worker install, update and remove plugins.
 3. Keep `/` as the root directory, `bun run build` as the build command and `bun run deploy` as the deploy command. Turn off **Preview builds**: the default `npx wrangler preview` bypasses MusicFS module assembly and database migrations. After deployment, follow [Access and credentials](#access-and-credentials) below.
-4. In **Plugins → Install plugin → Download link**, use a bundled ZIP on your own domain: `https://your-domain/plugin-packages/org.musicfs.netease.zip` for NetEase or `https://your-domain/plugin-packages/org.musicfs.qq.zip` for QQ. Then add a source and sign in.
 
 **Why are there two API tokens?** `CF_API_TOKEN` is stored in the Worker so MusicFS can publish plugin code when you install, update or remove a plugin. It is neither your MusicFS password nor a music-provider token. **Advanced settings → API token** authorizes Cloudflare Builds to deploy the project and apply D1 migrations. Select a build token created for this project instead of reusing another project's token; it does not automatically populate `CF_API_TOKEN`.
 
@@ -91,8 +90,13 @@ Open the HTTPS URL in the deployment result, or select your Worker in the Cloudf
 
 1. On the first visit, enter the `ADMIN_TOKEN` you chose during deployment and select **Connect**. There is no shared default token.
 2. Optionally create a username and password in **Settings → Login account**. Use them for future visits with **Remember me**. `ADMIN_TOKEN` remains available for account recovery.
-3. Install a plugin, add your music source and follow its sign-in steps. See the [user guide](user-guide.md) for daily use.
-4. In **Connect → WebDAV players**, copy the address, username and password, or show the import QR code. The player address ends in `/dav/`, for example `https://musicfs.your-subdomain.workers.dev/dav/`.
+3. In **Library**, choose **Install plugin** to import a source plugin.
+   - For a browser deployment, choose **Download URL**. Replace `your-domain` with your Worker's domain in one of these links, paste it and click **Continue**.
+     - NetEase Cloud Music `https://your-domain/plugin-packages/org.musicfs.netease.zip`
+     - QQ Music `https://your-domain/plugin-packages/org.musicfs.qq.zip`
+   - For a Worker release archive, choose **Local file** and drop in a plugin ZIP from its `plugin-packages/` directory.
+4. Select **Install and add source**, choose the audio quality and click **Add & sign in**. Follow the provider's sign-in steps. [Browse and arrange music](user-guide.md#browse-and-arrange)
+5. Click **Connect a player**. Under **WebDAV players**, choose **Scan to import**, or select **Show credentials** and copy the URL, username and password. The player address ends in `/dav/`, for example `https://musicfs.your-subdomain.workers.dev/dav/`.
 
 Cloud hosting uses separate paths on the same HTTPS domain for management and WebDAV, each with its own credentials. Desktop LAN switches and local port settings are not needed.
 
@@ -100,7 +104,7 @@ Cloud hosting uses separate paths on the same HTTPS domain for management and We
 |---|---|---|
 | `ADMIN_TOKEN` | First management login and account recovery | Choose it during deployment and save it in your password manager; change it in the Worker's Secrets |
 | Management username and password | Everyday management login | Create or change them in **Settings → Login account**; stored in D1 |
-| `DAV_USERNAME`, `DAV_PASSWORD` | Players and remote mounts reading music | Set the initial values during deployment; later use **WebDAV players → Edit credentials**. Values saved in D1 take precedence |
+| `DAV_USERNAME`, `DAV_PASSWORD` | Players and remote mounts reading music | Set the initial values during deployment; later use **Show credentials → Edit credentials**. Values saved in D1 take precedence |
 | `CF_API_TOKEN` | Background plugin publishing | Create it in Cloudflare and store or replace it in Worker Secrets; do not enter it into MusicFS login or player fields |
 
 Deployment credentials are stored as Worker Secrets, outside your public repository. To change a runtime secret, open **Workers & Pages → your Worker → Settings → Variables and Secrets**, use the Secret type and deploy the change. Build environment variables are a separate setting. [Cloudflare Secrets documentation](https://developers.cloudflare.com/workers/configuration/secrets/)
@@ -109,7 +113,7 @@ Deployment credentials are stored as Worker Secrets, outside your public reposit
 
 - **Forgot the management username or password:** expand **Use an admin token** on the login page, enter `ADMIN_TOKEN`, then reset the account in **Settings → Login account**.
 - **Forgot `ADMIN_TOKEN`:** Cloudflare does not show a saved Secret's original value. Replace `ADMIN_TOKEN` in the Worker settings above and deploy it, then enter the new token. Browsers need to sign in again; your management account and music data remain.
-- **Forgot the player password:** sign in to management, view or change it under **WebDAV players**, and update your players. Once saved there, these credentials override the initial `DAV_*` Secrets.
+- **Forgot the player password:** sign in to management, view or change it under **WebDAV players → Show credentials**, and update your players. Once saved there, these credentials override the initial `DAV_*` Secrets.
 
 Upgrades retain Secrets and D1, so credentials do not need to be generated again. Music-provider sign-in is stored by its plugin, separately from these credentials.
 

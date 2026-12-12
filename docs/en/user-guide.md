@@ -16,35 +16,41 @@ For Cloudflare hosting, open your deployed HTTPS address and enter the admin tok
 
 ## Sign in and manage from a phone
 
-Create a management account in **Settings → Login account** when you need password sign-in. **Remember me** uses a 30-day session. Signing out ends this browser session; music and mounts keep running.
+Create a management account in **Settings → Login account** when you need password sign-in. **Remember me** keeps you signed in for 30 days. After a password change, sign in again on other browsers. Signing out ends your current browser session and leaves music and mounts running.
 
-To manage the desktop app from a phone, connect to the same network, allow **LAN devices** in **Settings → Management page access**, then open **Service actions → Mobile access**. Scan the code. Choose a reachable address if the machine has several network interfaces, and refresh the QR code for another sign-in. For cloud hosting, open the same HTTPS address on your phone and sign in.
+To manage the desktop app from a phone, connect to the same network, allow **LAN devices** in **Settings → Management page access** and save. Select **Mobile access** on the same page and scan the code. If the machine has several addresses, choose one your phone can reach. Refresh the QR code for another sign-in. For cloud hosting, open the deployed HTTPS address on your phone and sign in.
 
 ## Add a music source
 
-1. In **Library**, choose **Add source**. If you have no plugin, the installer opens first.
-2. Select a plugin ZIP from the package's `plugins/` folder, or paste a direct plugin download link. Install it after the automatic check.
-3. Give the source a name, choose its settings and select **Add & sign in**.
-4. Complete the plugin's QR, link or input step, then browse its content.
+1. On your first visit to **Library**, select a music source. The desktop app installs the bundled plugin as needed. For another account, click **Add source** beside **Music sources** in the sidebar.
+2. Check the display name and choose settings such as audio quality. For QQ Music, choose the QQ or WeChat sign-in method that holds your music.
+3. Select **Add & sign in** and scan the QR code or follow the other sign-in steps. The source opens automatically. For plugins that need no sign-in, choose **Add source**.
 
-You can create several sources from one plugin, with separate accounts and quality settings. For QQ Music, choose the QQ or WeChat sign-in method that holds your music.
+**On a Worker or for other plugins**, choose **Install plugin** on the source picker. Drop in a plugin ZIP, or paste its link under **Download URL** and click **Continue**. Check the name and version, select **Install and add source**, then follow step 2 above. [Worker example plugins](worker.md#access-and-credentials)
 
-Source settings change its configuration. The source menu lets you sign in again, sign out of that source, or delete it. Signing out preserves its configuration and player-folder references.
+Each source can have its own account and quality settings. Select a source to change its **Settings**. Use **…** to sign in, sign out or delete that source. Signing out keeps its settings and folders.
 
 ## Browse and arrange
 
-Select a source on the left to browse its playlists. Choose **Player folders** to see your arrangement. Choose **Organize** to arrange the folders your players see. Drag the divider to resize it; small windows use drawers.
+The sidebar groups the original contents of each account under **Music sources**. **Player folders → All music** shows what mounted drives and WebDAV clients see, initially grouped by source. Rearranging these folders leaves the original playlists intact.
 
-The arrow expands a tree node, while the name opens its contents. Search filters the current folder. Returning to a recent folder restores your search, selection, page and scroll position. Browser history and reload retain the current location.
+Click the arrow to expand a folder or its name to browse it. You can view folders as a list or grid. Returning to a recent folder restores your search, selection, page and scroll position.
 
-Click **+** beside a playlist to choose its destination, or select several to add them together.
+Search filters the current folder. When a source provides track details, switch between **Tracks** and **Filenames** and search by title, artist or album. Tracks without details show their filenames.
 
-- Drag source entries, individual playlists or albums into a player folder. **Add to…** also lets you choose or create a destination.
-- Create folders from the player-folder header. Rename from the menu or by double-clicking a folder name.
-- Drop in the middle to move inside a folder, or at its upper/lower edge to reorder. The menu offers the same move and reorder actions.
-- Use undo, redo and **Save folders** at the bottom. **Save & connect** saves first, then takes you to the connection page.
+**Everyday edits** save automatically. Undo and redo are at the top.
 
-Unsaved changes survive navigation between pages. Use the player-folder menu to return to automatic arrangement by source and save the result. Removing a folder reference leaves the original music source intact.
+- Click **+** beside a playlist or album to choose or create a destination, or drag it into a player folder in the sidebar.
+- Use a folder's **…** menu to rename, move, reorder or remove it. Drop in the middle of a folder to move inside it, or at the top or bottom edge to reorder.
+- To restore the default layout, choose **Arrange automatically by source** from the **…** menu beside **Player folders**.
+
+**For larger changes**, click **Organize**.
+
+1. Open or create a destination on the right. Choose a source on the left and find the playlists or albums to add.
+2. Click **+** or select several items and add them together. You can also drag the selection to the right. On a phone, switch between the source and destination at the top.
+3. Click **Done** to apply all changes to the player folders or **Cancel** to discard them. Afterward, one **Undo** reverses the whole batch.
+
+Select **Connect a player** to set up WebDAV. On desktop you can also mount a drive.
 
 ## Use a local player
 
@@ -54,15 +60,18 @@ Windows can assign a drive letter automatically; install WinFsp from the prompt 
 
 Add the resulting drive or folder to your player or library scanner. You can also copy songs from it to a local folder.
 
-Each mount has its own automatic-start switch. **Unmount** stops this session; **Remove mount** deletes its saved connection and cache. The menu also offers remounting and cache settings. Startup restoration happens in the background, with bounded retries when enabled.
+Each mount has its own auto-mount switch. **Unmount** stops this session and **Mount** reconnects it. Use the **…** menu to adjust the cache or choose **Remove mount and cache** to delete the saved connection and its cache. Background restoration and retries are available in **Settings → Startup & mounts**.
 
-To mount a remote MusicFS or another WebDAV server, choose **Remote WebDAV** and enter its address and credentials.
+To mount a remote MusicFS or another WebDAV server, choose **Other WebDAV** and enter its address and credentials.
 
 ## Connect a WebDAV player
 
-Open **Connect → WebDAV players** and copy the address, username and password into your player. You can customize the reader credentials or use **Scan to import**, which includes them in a connection URL for players that accept that format.
+Open **Connect → WebDAV players** and choose how to connect.
 
-For another device, allow **LAN devices** on this WebDAV page and select its reachable address. Management access may stay local. The two services have separate ports and credentials. Update existing players after changing the WebDAV address or password.
+- **Scan to import** lets compatible players scan the QR code or import the full URL. Both contain the username and password in plain text. If the desktop service is local-only, allow **LAN devices** and save from the same dialog.
+- For **manual entry** on another device, first allow **LAN devices** in the desktop app's **Access settings** and save. Choose a reachable address, select **Show credentials**, then copy the URL, username and password into your player.
+
+Use **Show credentials → Edit credentials** to change your WebDAV login, then update your players. Management can stay local. The two services have separate access settings and ports.
 
 OpenList, scanning and download workflows are covered in [player connections](clients.md). Windows Explorer mapping uses the app's local HTTPS connection setup; see [desktop details](desktop.md#windows-explorer-mapping).
 
@@ -72,12 +81,12 @@ Choose a source and **Refresh** for all its contents, or choose a folder to upda
 
 In a source or folder's **Settings → Automatic updates**, choose a daily time, weekdays or an interval, and select the scope. Manage rules together from the main **Settings → Automatic updates** page. The background service continues after the browser closes.
 
-To fetch covers, lyrics and other music information again, use **Refresh music metadata** from the song folder's update menu. Normal refresh reuses available metadata.
+To fetch covers, lyrics and other music information again, use **Refresh music metadata** from the song folder's **…** menu. Normal refresh reuses available metadata.
 
 | Where | What it controls |
 |---|---|
 | Mount menu → Cache settings | Folder cache and this mount's audio-fragment cache |
-| WebDAV player → WebDAV read cache | Shared fragments for direct desktop WebDAV clients |
+| WebDAV players → WebDAV read cache | Shared fragments for direct desktop WebDAV clients |
 | Source settings | Metadata retention offered by that plugin |
 
 Local mount listings default to one year; remote listings to one month. Local content changes refresh the affected mount listing. Audio fragments and example-plugin metadata default to one year, subject to capacity limits. Existing custom retention choices are preserved on upgrade.
@@ -92,6 +101,8 @@ Apply the preview when it looks right. A folder can inherit its source's policy 
 
 ## Update and back up
 
-Install a new plugin ZIP from its menu on **Plugins**. For the desktop app, quit normally, extract the complete new version and launch it. Keep the same `--data` directory if you use one. Upgrade MusicFS first when a plugin requires a newer API.
+On **Plugins**, check versions or add a source. Choose **… → Update plugin** next to a plugin and select a ZIP or enter a download URL. Removed plugins have a **Reinstall** button.
+
+For the desktop app, quit normally, extract the complete new version and launch it. Keep the same `--data` directory if you use one. Upgrade MusicFS first when a plugin requires a newer API.
 
 For data locations and backups, see [desktop details](desktop.md#data-backups-and-help). For cloud hosting, see [Worker deployment](worker.md). To create a source plugin, use the [author guide](plugin-authoring.md).

@@ -15,12 +15,14 @@ MusicFS turns music sources into read-only folders. Mount them as a drive for yo
 ## Get started
 
 1. Extract the complete desktop package. Open `MusicFS.exe` on Windows or run `musicfs` on Linux.
-2. In **Library → Add source**, install a bundled plugin from the `plugins` folder.
-3. Add your music account, choose its quality settings, and scan the login QR code.
-4. Browse the source, or drag playlists and albums into your player folders.
-5. Open **Connect** to mount your music or copy the WebDAV details into a player.
+2. In **Library**, select NetEase Cloud Music or QQ Music. MusicFS installs the bundled plugin.
+3. Choose the audio quality, click **Add & sign in**, and scan the code with NetEase Cloud Music, QQ or WeChat as prompted.
+4. Browse by source, or choose **Organize**, drag playlists from different sources into one folder, and click **Done**.
+5. Click **Connect a player** to mount your music or scan the WebDAV import code with your phone player.
 
-Windows mounts use WinFsp, with an installer available in the app. Linux mounts use FUSE. MusicFS keeps running when you close the browser; use the tray or run it again to reopen management.
+Windows mounts use WinFsp, with an installer available in the app. Linux mounts use FUSE. MusicFS keeps running when you close the browser. Use the tray to reopen the page or select **Quit MusicFS**. By default, MusicFS starts at login and restores enabled mounts. Change this in **Settings → Startup & mounts**.
+
+To manage MusicFS from your phone, allow **LAN devices** in **Settings → Management page access**, save and select **Mobile access**. For playback alone, enable WebDAV LAN access under **WebDAV players → Scan to import**.
 
 The interface supports English and Simplified Chinese. Use the language button to switch. Your song names, playlists and saved folders stay as they are.
 

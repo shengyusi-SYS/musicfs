@@ -15,17 +15,17 @@ Add a source and sign in in **Library**, then choose how your player reads files
 
 Open **Connect → Disk mounts** and add a mount. Windows can assign a drive letter and offers WinFsp installation. Linux needs FUSE and an empty mount directory. Add the resulting path to your player or scanner.
 
-The mount appears on the machine running MusicFS. Managing a NAS or WSL from a Windows browser does not create a Windows drive. Run the Windows app for a Windows mount; it can also mount a remote WebDAV service.
+The mount appears on the machine running MusicFS. Managing a NAS or WSL from a Windows browser does not create a Windows drive. Run the Windows app for a Windows mount. Use **Add mount → Other WebDAV** to mount a remote service.
 
 Windows Explorer mapping is a separate option using the app's local HTTPS setup. See [desktop details](desktop.md#windows-explorer-mapping). The app's disk mount is the usual starting point.
 
 ## A WebDAV player
 
-1. Open **Connect → WebDAV players**.
-2. Copy the full address, username and password into the player, or choose **Scan to import**. The QR code contains the reader credentials for players accepting that URL format.
-3. For another device, enable **LAN devices** on this page and choose a reachable address. Management may remain local.
+1. In the library, click **Connect a player**, or open **Connect → WebDAV players**.
+2. For playback on another device, allow **LAN devices** in the desktop app's **Access settings** and save. Choose a reachable address. Management may remain local.
+3. Select **Show credentials** and copy the full URL, username and password into the player. Compatible players can use **Scan to import** directly. You can enable WebDAV LAN access in that dialog too. The QR code contains the username and password in plain text.
 
-Use the reader credentials shown here. The management account and music-platform sign-in serve different purposes. Update existing players after changing the reader credentials.
+Use the reader credentials shown here. The management account and music-platform sign-in serve different purposes. After using **Show credentials → Edit credentials**, update existing players.
 
 `127.0.0.1` inside a different computer, NAS or container refers to that environment itself. Use a MusicFS address reachable from the client. A Worker uses its HTTPS domain and `/dav/` path.
 
@@ -57,6 +57,6 @@ Fragment caches help repeat reads. For offline use, download complete files rath
 
 ## Stale contents or first-open waits
 
-Update the source or folder in MusicFS, then refresh the client's listing cache. In OpenList, use its own **Refresh** action; reloading the browser may still show cached listings.
+Update the source or folder in MusicFS, then refresh the client's listing cache. For a mounted drive, choose **… → Refresh folder cache** on the mount and reopen the folder. In OpenList, use its own **Refresh** action; reloading the browser may still show cached listings.
 
 Some clients report a temporary error while a new folder is prepared. Check refresh or preparation progress in MusicFS, then refresh the client or retry its scan. Existing contents stay readable during background updates.

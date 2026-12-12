@@ -26,20 +26,20 @@ For NAS or SSH use, see [remote mode](headless.md). `--language en` or `--langua
 
 ## Sign-in and separate network access
 
-Opening the app signs you in locally. Create a password in **Settings → Login account** when needed. To recover management access, run the app again and change the account from settings.
+Opening the app signs you in locally. Create a password in **Settings → Login account** when needed. To recover management access, run the app again and change the account from settings. After a password change, sign in again on other browsers.
 
 | Goal | Setting |
 |---|---|
 | Manage from another computer or phone | Settings → Management page access |
-| Let a player read music | Connect → WebDAV player |
+| Let a player read music | Connect → WebDAV players → Access settings |
 
 Each entry has its own access scope and port; both start as local-only. Enable only WebDAV when all you need is player access. Port 0 chooses an available port. Changing the management port does not move WebDAV; update clients if you change the WebDAV port.
 
-**Service actions → Mobile access** signs a browser into management. **Scan to import** on the WebDAV page exports the reader username and password. Both let you select a reachable network address.
+After allowing LAN management, use **Management page access → Mobile access** to sign in from a phone. For a player, choose **WebDAV players → Scan to import**. You can enable WebDAV LAN access there. The player code includes the reader username and password. Both dialogs let you select a reachable network address.
 
 ## Mount a drive
 
-In **Connect → Disk mounts**, add the current MusicFS or a remote WebDAV URL and credentials. The page names the machine receiving the mount.
+Open **Connect → Disk mounts → Add mount**. Keep **Current MusicFS** or select **Other WebDAV** and enter the remote URL and credentials. The page names the machine receiving the mount.
 
 | System | Setup |
 |---|---|
@@ -47,16 +47,16 @@ In **Connect → Disk mounts**, add the current MusicFS or a remote WebDAV URL a
 | Linux | Prepare FUSE, `/dev/fuse` and `fusermount3` or `fusermount`; choose an empty folder |
 | macOS | Build from source; mounting uses system NFS tools and permissions |
 
-The default name is MusicFS. Set a custom name when adding or rename an existing mount from its menu. Automatic mounting is saved per mount. **Unmount** stops this session, **Remove mount** deletes its definition and cache, and **Remount** reuses its settings.
+The default name is MusicFS. Set a custom name when adding or rename an existing mount from its menu. Expand **More settings** to adjust auto-mounting and caching for this drive. **Unmount** stops this session and **Mount** reconnects it. **Remove mount and cache** deletes the saved connection and its cache.
 
-Folder and audio caches are available in the mount menu. Editing or clearing an active mount's cache remounts it normally. Direct WebDAV read caching is managed separately on the WebDAV page. [Cache controls](user-guide.md#update-music-and-manage-caches)
+In a mount's **…** menu, **Refresh folder cache** reloads folders on the next visit, and **Cache settings** controls folder and audio caching. Editing or clearing an active mount's cache remounts it normally. Direct WebDAV read caching is managed separately on the WebDAV page. [Cache controls](user-guide.md#update-music-and-manage-caches)
 
 ## Windows Explorer mapping
 
 For Explorer's **Map network drive**, open **WebDAV players → Windows Explorer native mapping**:
 
 1. Enable local HTTPS.
-2. Choose **Set up Windows connection** and accept the system permission prompt.
+2. Choose **Set up Windows connection** or **Apply & reconnect** as prompted, then accept the system permission prompt.
 3. Enter the displayed HTTPS address and reader credentials in Explorer.
 
 Setup trusts this data directory's local certificate, starts WebClient and, when needed, raises its single-file limit from 50,000,000 bytes to 4 GiB minus 1 byte. This setting affects native WebDAV connections on that computer and reconnects WebClient when applied. **Restore original file limit** restores the value MusicFS saved. Quitting or disabling HTTPS leaves the limit setting in place.
