@@ -57,15 +57,18 @@
 .folder-grid .ant-table-tbody { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(210px,100%),1fr)); gap: 14px; padding: 2px 2px 14px; }
 .folder-grid .ant-table-body table { display: block; width: 100% !important; }
 .folder-grid .ant-table-body colgroup { display: none; }
-.folder-grid .ant-table-tbody > tr.ant-table-row { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 12px; background: white; overflow: hidden; }
+.folder-grid .ant-table-tbody > tr.ant-table-row { position: relative; display: flex; align-items: flex-start; border: 1px solid var(--line); border-radius: 12px; background: white; overflow: hidden; }
 .folder-grid .ant-table-tbody > tr.ant-table-row:hover { background: #f5faf9; border-color: #a9d4cc; }
 .folder-grid .ant-table-tbody > tr.ant-table-row-selected { border-color: var(--accent); background: var(--tint); }
 .folder-grid .ant-table-tbody > tr.ant-table-row > td { display: block; padding: 0; border: none; background: transparent !important; }
 .folder-grid td:has(.music-folder-link) { flex: 1; min-width: 0; }
-.folder-grid .music-folder-link { padding: 18px 14px; flex-direction: column; align-items: flex-start; gap: 12px; font-weight: 550; }
+.folder-grid .music-folder-link { padding: 14px; flex-direction: column; gap: 12px; font-weight: 550; text-align: center; }
 .folder-grid .music-folder-link .anticon { font-size: 35px; }
-.folder-grid .ant-table-row > td:first-child.ant-table-selection-column { padding-left: 12px; }
-.folder-grid .ant-table-row > td:last-child:not(:has(.music-folder-link)) { padding-right: 12px; }
+.folder-grid .ant-table-row > td:first-child.ant-table-selection-column,
+.folder-grid .ant-table-row > td:last-child:not(:has(.music-folder-link)) { position: absolute; top: 6px; z-index: 1; }
+.folder-grid .ant-table-row > td:first-child.ant-table-selection-column { left: 2px; }
+.folder-grid .ant-table-selection-column .ant-checkbox-wrapper { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; }
+.folder-grid .ant-table-row > td:last-child:not(:has(.music-folder-link)) { right: 6px; }
 .folder-grid .ant-table-measure-row, .folder-grid .ant-table-header:not(:has(.ant-checkbox)) { display: none; }
 .folder-grid .ant-table-header:has(.ant-checkbox) { margin-bottom: 6px; }
 .folder-grid .ant-table-thead > tr > th.ant-table-cell { padding: 3px 0; background: transparent; border: none; }
