@@ -24,7 +24,7 @@ export default function DesktopHttps({ api }: { api: Api }) {
   const value = query.data; const ready = value?.trusted && value.webClient === 'running';
   const largeFiles = value?.fileSizeLimitBytes === WINDOWS_WEBDAV_FILE_LIMIT;
   return <div className="settings-content">
-    <Typography.Paragraph type="secondary">{t("使用 HTTPS 地址映射网络驱动器，账号密码与上方相同。")}</Typography.Paragraph>
+    <Typography.Paragraph type="secondary">{t("使用 HTTPS 地址和 WebDAV 账号密码映射网络驱动器。")}</Typography.Paragraph>
     <Failure error={query.error} retry={() => void query.refetch()} /><Failure error={action.error} />
     {value && <><Typography.Paragraph><Tag color={value.davUrl ? 'success' : 'default'}>{value.davUrl ? t("HTTPS 已启用") : t("HTTPS 未运行")}</Tag>
       {value.davUrl && value.platform === 'win32' && <Tag color={ready ? 'success' : 'warning'}>{ready ? t("Windows 连接设置已就绪") : t("需要完成 Windows 连接设置")}</Tag>}</Typography.Paragraph>

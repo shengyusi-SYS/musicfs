@@ -1,0 +1,50 @@
+.device-connections { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; container-type: inline-size; }
+.device-panel { min-width: 0; }
+.device-heading, .device-mount, .device-access, .mount-name, .mount-actions, .device-buttons, .device-options {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.device-heading { gap: 14px; }
+.device-heading h2 { margin: 0; font-size: 18px; font-weight: 650; line-height: 1.4; }
+.device-title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.device-symbol { display: grid; place-items: center; width: 44px; height: 44px; background: var(--tint); color: var(--accent); border-radius: 12px; font-size: 22px; }
+.device-description, .mount-empty { color: var(--muted); font-size: 13px; line-height: 1.55; }
+.device-description { margin-top: 3px; }
+.device-panel .ant-tag { margin-inline-end: 0; }
+.device-panel > .ant-alert, .device-panel > .ant-skeleton { margin-block: 16px 0; }
+.mount-empty, .device-mount { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.mount-prerequisites.ant-alert { flex-wrap: wrap; row-gap: 12px; }
+.mount-prerequisites .ant-alert-content { min-width: min(200px, 80%); }
+.mount-icon { color: var(--accent); font-size: 18px; margin-inline: 12px; }
+.mount-identity { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.mount-name { gap: 8px; }
+.mount-name .ant-typography { min-width: 0; overflow-wrap: anywhere; }
+.device-mount .mount-location { display: block; font-size: 13px; color: var(--muted); }
+.mount-actions .mount-auto { margin-inline-end: 10px; }
+.device-panel .copy-field, .device-buttons { margin-block: 18px 0; }
+.device-panel .credential-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.device-options { margin-top: 16px; padding-top: 10px; border-top: 1px solid var(--line); }
+.device-options .ant-btn { padding-inline: 0; color: var(--muted); font-size: 13px; height: auto; white-space: normal; text-align: left; }
+.dav-copy { flex: none; }
+.copy-field-input .dav-copy .ant-typography-copy {
+  display: inline-flex; align-items: center; justify-content: center; margin: 0; height: 36px; min-width: 76px;
+  padding: 0 12px; gap: 6px; border: 1px solid var(--line); border-radius: 8px;
+}
+.dav-copy .ant-typography-copy:hover { background: var(--tint); border-color: var(--accent); }
+@container (max-width: 650px) {
+  .device-panel .credential-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .device-mount .mount-actions { flex-basis: 100%; gap: 6px; }
+  .mount-actions .mount-auto { margin-inline-end: auto; }
+  .mount-icon { margin-inline: 0; }
+}
+@container (max-width: 490px) {
+  .device-panel { padding: 16px; }
+  .device-heading { gap: 12px; }
+  .device-symbol { width: 36px; height: 36px; font-size: 18px; }
+  .device-heading h2 { font-size: 17px; }
+  .device-heading > .ant-btn { flex-basis: 100%; }
+  .device-access { flex-basis: 100%; justify-content: space-between; }
+  .device-buttons { gap: 8px; }
+  .device-buttons .ant-btn { padding-inline: 9px; }
+  .device-options { gap: 2px; flex-direction: column; align-items: flex-start; }
+  .device-panel .copy-field { margin-top: 14px; }
+}

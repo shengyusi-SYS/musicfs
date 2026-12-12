@@ -1,7 +1,7 @@
 import { t } from '../i18n';
 import { useId, useState } from 'react';
-import { App, Button, Form, Input, Modal, QRCode, Select, Skeleton, Space, Typography } from 'antd';
-import { CopyOutlined, EditOutlined, QrcodeOutlined } from '@ant-design/icons';
+import { App, Button, Form, Input, Modal, QRCode, Select, Skeleton, Space, Tag, Typography } from 'antd';
+import { CheckOutlined, CopyOutlined, DatabaseOutlined, EditOutlined, EyeInvisibleOutlined, EyeOutlined, MobileOutlined, QrcodeOutlined, SettingOutlined, WindowsOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ErrorBoundary } from 'react-error-boundary';
 import type { Api } from '../api';
@@ -9,35 +9,87 @@ import type { Connection } from '../../contracts/management';
 import type { DavCredentials } from '../../contracts/dav-access';
 import { davImportUrl } from '../dav-link';
 import { Failure } from './feedback';
+import DesktopNetwork from './desktop-network';
+import DesktopHttps from './desktop-https';
+import { SharedReadCacheDialog } from './cache-settings';
 
 function CopyField({ label, value, options, onChange }: { label: string; value: string; options?: string[]; onChange?: (value: string) => void }) {
-  const id = useId(); const { message } = App.useApp();
-  async function copy() {
-    try { await navigator.clipboard.writeText(value); message.success(t('已复制{{label}}', { label })); }
-    catch { message.error(t("复制失败，请手动选择并复制")); }
-  }
+  const id = useId();
   return <div className="copy-field"><label htmlFor={id}>{label}</label><div className="copy-field-input">
-    {options && options.length > 1 && onChange ? <Select id={id} className="copy-field-select" value={value} options={options.map(address => ({ value: address, label: address }))} onChange={onChange} /> : <Input id={id} value={value} readOnly autoComplete="off" />}
-    <Button icon={<CopyOutlined aria-hidden="true" />} aria-label={t('复制{{label}}', { label })} onClick={() => void copy()}>{t("复制")}</Button></div></div>;
+    {options && options.length > 1 && onChange
+      ? <Select id={id} className="copy-field-select" value={value} options={options.map(address => ({ value: address, label: address }))} onChange={onChange} />
+      : <Input id={id} value={value} readOnly autoComplete="off" onFocus={event => event.target.select()} />}
+    <Typography.Text className="dav-copy" copyable={{ text: value,
+      tooltips: [t('复制{{label}}', { label }), t('已复制{{label}}', { label })],
+      icon: [<><CopyOutlined />{t("复制")}</>, <><CheckOutlined />{t("已复制")}</>]
+    }} />
+  </div></div>;
 }
 
-export function DavConnectionDetails({ api, value, desktop }: { api: Api; value: Connection; desktop: boolean }) {
-  const [editing, setEditing] = useState(false);
-  const [scanning, setScanning] = useState(false);
-  const network = useQuery({ queryKey: ['desktop-network'], queryFn: ({ signal }) => api.desktopNetwork(signal), enabled: desktop });
-  const localOnly = desktop && network.data?.active.davAccess === 'local';
-  const addresses = desktop ? network.data?.davUrls ?? [] : [new URL(value.davPath + '/', location.origin).href];
+function workerAddress(value: Connection) {
+  return new URL(value.davPath.replace(/\/?$/, '/'), location.origin).href;
+}
+
+function isLanAddress(url: string) {
+  return !['localhost', '127.0.0.1', '[::1]'].includes(new URL(url).hostname);
+}
+
+type Dialog = 'access' | 'edit' | 'scan' | 'cache' | 'https';
+
+export function DavConnection({ api, desktop }: { api: Api; desktop: boolean }) {
+  const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [showCredentials, setShowCredentials] = useState(false);
   const [selected, select] = useState('');
-  const address = addresses.includes(selected) ? selected : addresses.find(address => !['localhost', '127.0.0.1', '[::1]'].includes(new URL(address).hostname)) ?? addresses[0] ?? '';
-  return <>
+  const connection = useQuery({ queryKey: ['connection'], queryFn: ({ signal }) => api.connection(signal) });
+  const network = useQuery({ queryKey: ['desktop-network'], queryFn: ({ signal }) => api.desktopNetwork(signal), enabled: desktop });
+  const value = connection.data;
+  const access = network.data?.active.davAccess;
+  const addresses = desktop ? network.data?.davUrls ?? [] : value ? [workerAddress(value)] : [];
+  const address = addresses.includes(selected) ? selected : addresses.find(isLanAddress) ?? addresses[0];
+  const close = () => setDialog(current => current === dialog ? null : current);
+  return <section className="surface device-panel" aria-labelledby="dav-heading">
+    <header className="device-heading">
+      <span className="device-symbol"><MobileOutlined /></span>
+      <div className="device-title">
+        <h2 id="dav-heading">{t("WebDAV 播放器")}</h2>
+        <div className="device-description">{t("在手机或其他播放器中使用")}</div>
+      </div>
+      {desktop && <div className="device-access">
+        {access && <Tag color={access === 'lan' ? 'success' : 'default'}>{access === 'lan' ? t("局域网设备") : t("仅本机")}</Tag>}
+        <Button icon={<SettingOutlined />} onClick={() => setDialog('access')}>{t("访问设置")}</Button>
+      </div>}
+    </header>
+    <Failure error={connection.error} retry={() => void connection.refetch()} />
     <Failure error={network.error} retry={() => void network.refetch()} />
-    {desktop && network.isPending ? <Skeleton.Input active block /> : <CopyField label={localOnly ? t("本机 WebDAV 地址") : t("WebDAV 地址")} value={address} options={addresses} onChange={select} />}
-    <div className="credential-grid"><CopyField label={t("用户名")} value={value.username} /><CopyField label={t("密码")} value={value.password} /></div>
-    <Space wrap className="dav-actions"><Button type="primary" icon={<QrcodeOutlined aria-hidden="true" />} onClick={() => setScanning(true)}>{t("扫码导入")}</Button>
-      <Button icon={<EditOutlined aria-hidden="true" />} onClick={() => setEditing(true)}>{t("修改账号密码")}</Button></Space>
-    {editing && <DavCredentialsDialog api={api} value={value} close={() => setEditing(false)} />}
-    {scanning && <DavImportDialog api={api} value={value} desktop={desktop} preferredAddress={address} selectAddress={select} close={() => setScanning(false)} />}
-  </>;
+    {connection.isPending || (desktop && network.isPending) ? <Skeleton active paragraph={{ rows: 1 }} /> :
+      address && <CopyField label={access === 'local' ? t("本机 WebDAV 地址") : t("WebDAV 地址")} value={address} options={addresses} onChange={select} />}
+    {value && <>
+      <div className="device-buttons">
+        <Button type="primary" icon={<QrcodeOutlined />} onClick={() => setDialog('scan')}>{t("扫码导入")}</Button>
+        <Button icon={showCredentials ? <EyeInvisibleOutlined /> : <EyeOutlined />} aria-expanded={showCredentials} onClick={() => setShowCredentials(!showCredentials)}>
+          {showCredentials ? t("收起账号密码") : t("查看账号密码")}
+        </Button>
+        {showCredentials && <Button type="text" icon={<EditOutlined />} onClick={() => setDialog('edit')}>{t("修改账号密码")}</Button>}
+      </div>
+      {showCredentials && <div className="credential-grid">
+        <CopyField label={t("用户名")} value={value.username} /><CopyField label={t("密码")} value={value.password} />
+      </div>}
+      {dialog === 'edit' && <DavCredentialsDialog api={api} value={value} close={close} />}
+      {dialog === 'scan' && <DavImportDialog api={api} value={value} desktop={desktop} preferredAddress={address ?? ''} selectAddress={select} close={close} />}
+    </>}
+    {desktop && <div className="device-options">
+      <Button type="text" icon={<DatabaseOutlined />} onClick={() => setDialog('cache')}>{t("WebDAV 读取缓存")}</Button>
+      {network.data?.machine?.platform === 'win32' &&
+        <Button type="text" icon={<WindowsOutlined />} onClick={() => setDialog('https')}>{t("Windows 资源管理器原生映射")}</Button>}
+    </div>}
+    {dialog === 'access' && <Modal title={t("WebDAV 访问设置")} open onCancel={close} footer={null}>
+      <DesktopNetwork api={api} scope="dav" onSaved={close} />
+    </Modal>}
+    {dialog === 'cache' && <SharedReadCacheDialog api={api} onClose={close} />}
+    {dialog === 'https' && <Modal title={t("Windows 资源管理器原生映射")} open onCancel={close} footer={null}>
+      <DesktopHttps api={api} />
+    </Modal>}
+  </section>;
 }
 
 function DavCredentialsDialog({ api, value, close }: { api: Api; value: Connection; close(): void }) {
@@ -56,10 +108,10 @@ function DavCredentialsDialog({ api, value, close }: { api: Api; value: Connecti
 
 function DavImportDialog({ api, value, desktop, preferredAddress, selectAddress, close }: { api: Api; value: Connection; desktop: boolean; preferredAddress: string; selectAddress(value: string): void; close(): void }) {
   const network = useQuery({ queryKey: ['desktop-network'], queryFn: ({ signal }) => api.desktopNetwork(signal), enabled: desktop, refetchOnMount: 'always' });
-  const current = new URL(value.davPath + '/', location.origin).href;
-  const addresses = desktop ? !network.isFetching && !network.isError && network.data?.active.davAccess === 'lan'
-    ? network.data.davUrls.filter(address => !['localhost', '127.0.0.1', '[::1]'].includes(new URL(address).hostname)) : [] : [current];
-  const address = addresses.includes(preferredAddress) ? preferredAddress : addresses[0];
+  const addresses = desktop
+    ? network.data?.active.davAccess === 'lan' ? network.data.davUrls.filter(isLanAddress) : []
+    : [workerAddress(value)];
+  const address = network.isError ? undefined : addresses.includes(preferredAddress) ? preferredAddress : addresses[0];
   const url = address ? davImportUrl(address, value) : '';
   return <Modal title={t("扫码导入 WebDAV")} open onCancel={close} footer={null} destroyOnHidden>
     <Failure error={network.error} retry={() => void network.refetch()} />
@@ -68,9 +120,12 @@ function DavImportDialog({ api, value, desktop, preferredAddress, selectAddress,
       <div className="dav-qr"><ErrorBoundary fallback={<Typography.Text>{t("连接信息较长，请手动填入播放器。")}</Typography.Text>}><QRCode value={url} size={240} marginSize={4} /></ErrorBoundary></div>
       <Typography.Paragraph type="secondary">{t("用支持连接地址导入的播放器扫码，二维码包含用户名和密码。")}</Typography.Paragraph>
       <CopyField label={t("含账号密码的连接地址")} value={url} />
-    </> : !network.isError && <>
-      <Typography.Paragraph>{network.data?.active.davAccess === 'local' ? t("先在当前页面将访问设备设为「局域网设备」。") : t("暂未找到局域网地址，请连接网络后重试。")}</Typography.Paragraph>
-      <Space><Button type="primary" onClick={close}>{t("返回连接设置")}</Button><Button onClick={() => void network.refetch()}>{t("重新检测")}</Button></Space>
-    </>}
+    </> : !network.isError && (network.data?.active.davAccess === 'local' ? <>
+      <Typography.Paragraph>{t("用手机扫码前，请先允许局域网设备访问 WebDAV。")}</Typography.Paragraph>
+      <DesktopNetwork api={api} scope="dav" />
+    </> : <>
+      <Typography.Paragraph>{t("暂未找到局域网地址，请连接网络后重试。")}</Typography.Paragraph>
+      <Button onClick={() => void network.refetch()}>{t("重新检测")}</Button>
+    </>)}
   </Modal>;
 }

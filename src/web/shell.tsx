@@ -84,7 +84,7 @@ function Workspace({ api, disconnect, logoutError }: { api: Api; disconnect: () 
   const [installRequested, setInstallRequested] = useState(false);
   const [addAfterInstall, setAddAfterInstall] = useState(false);
   const [settingsTab, setSettingsTab] = useState('account');
-  const [connectionTab, setConnectionTab] = useState<'mount' | 'dav'>('mount');
+  const [focusDav, setFocusDav] = useState(false);
   const [draft, setDraft] = useState<LayoutDraft | null>(null);
   const [phoneOpen, setPhoneOpen] = useState(() => new URLSearchParams(location.search).get('phone') === '1');
   const [quitFailed, setQuitFailed] = useState(() => new URLSearchParams(location.search).get('quitFailed') === '1');
@@ -101,7 +101,7 @@ function Workspace({ api, disconnect, logoutError }: { api: Api; disconnect: () 
     ...(status.data?.host === 'desktop' ? [{ key: 'phone', label: t("手机访问"), onClick: () => setPhoneOpen(true) }] : []),
     ...(status.data?.host === 'desktop' ? [{ key: 'quit', label: t("退出 MusicFS"), disabled: quit.isPending, onClick: () => quit.mutate() }] : [])
   ] }}><Button className="service-menu" type="text" icon={<MoreOutlined aria-hidden="true" />} aria-label={t("服务操作")} /></Dropdown>;
-  return <AppFrame page={page} navigate={navigate} dirty={!!draft} service={serviceControl}
+  return <AppFrame page={page} navigate={next => { if (next === 'connection') setFocusDav(false); navigate(next); }} dirty={!!draft} service={serviceControl}
     state={status.isSuccess ? 'success' : status.isError ? 'error' : 'processing'}
     status={status.isSuccess ? (status.data.host === 'desktop' ? t("MusicFS 后台") : t("云端服务")) + ' ' + status.data.version : status.isError ? t("连接失败") : t("正在连接")}>
     <Layout className="main-layout"><main className={'main-content' + (page === 'library' ? ' music-main' : '')}>{page !== 'library' && <header className="page-heading"><Typography.Title level={1}>{titles[page]}</Typography.Title></header>}
@@ -109,9 +109,9 @@ function Workspace({ api, disconnect, logoutError }: { api: Api; disconnect: () 
     {quitFailed && <Alert className="feedback" showIcon closable onClose={() => setQuitFailed(false)} type="warning" title={t("退出未完成，请先关闭正在使用挂载文件的程序，再重试。")} />}
     {status.isError && <Alert showIcon type="error" title={t("无法连接 MusicFS")} description={messageText(status.error)} action={<Button onClick={() => void status.refetch()}>{t("重试")}</Button>} />}
     {status.isPending ? <Skeleton active /> : status.isSuccess && <ErrorBoundary resetKeys={[page]} fallbackRender={() => <Alert type="error" showIcon title={t("页面未能加载")} action={<Button onClick={() => location.reload()}>{t("重新打开")}</Button>} />}><Suspense fallback={<Skeleton active />}>
-      <Activity mode={page === 'library' ? 'visible' : 'hidden'}><MusicWorkspace api={api} showPlugins={continueAdding => { setAddAfterInstall(!!continueAdding); setInstallRequested(true); navigate('plugins'); }} showConnection={() => { setConnectionTab('dav'); navigate('connection'); }} initialPluginId={newPlugin} consumePlugin={() => setNewPlugin(null)} draft={draft} setDraft={setDraft} /></Activity>
+      <Activity mode={page === 'library' ? 'visible' : 'hidden'}><MusicWorkspace api={api} showPlugins={continueAdding => { setAddAfterInstall(!!continueAdding); setInstallRequested(true); navigate('plugins'); }} showConnection={() => { setFocusDav(true); navigate('connection'); }} initialPluginId={newPlugin} consumePlugin={() => setNewPlugin(null)} draft={draft} setDraft={setDraft} /></Activity>
       {page === 'plugins' && <Plugins api={api} addSource={addSource} startInstalling={installRequested} addAfterInstall={addAfterInstall} consumeInstall={() => { setInstallRequested(false); setAddAfterInstall(false); }} />}
-      {page === 'connection' && <Connection api={api} tab={connectionTab} setTab={setConnectionTab} />}
+      {page === 'connection' && <Connection api={api} desktop={status.data.host === 'desktop'} focusDav={focusDav} />}
       {page === 'settings' && <Settings api={api} tab={settingsTab} setTab={setSettingsTab} desktop={status.data.host === 'desktop'} />}
     </Suspense></ErrorBoundary>}</main></Layout>
     {phoneOpen && status.data?.host === 'desktop' && <PhoneAccess api={api} onClose={closePhone} openSettings={() => { closePhone(); setSettingsTab('network'); navigate('settings'); }} />}

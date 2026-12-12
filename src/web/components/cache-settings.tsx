@@ -12,7 +12,7 @@ function CacheDuration({ value = 0, onChange, unit, id }: { value?: number; onCh
   const periods = [{ value: 30 * day, label: t("1 个月（30 天）") }, { value: 365 * day, label: t("1 年（365 天）") }, { value: 0, label: t("长期保留") }];
   const [custom, setCustom] = useState(!periods.some(period => period.value === value));
   const isCustom = custom || !periods.some(period => period.value === value);
-  return <Space.Compact block><Select {...(id === undefined ? {} : { id })} aria-label={t("缓存时长")} style={{ minWidth: 180, flex: 1 }} value={isCustom ? 'custom' : value}
+  return <Space.Compact block><Select {...(id === undefined ? {} : { id })} aria-label={t("缓存时长")} style={{ minWidth: 0, flex: 1 }} value={isCustom ? 'custom' : value}
     options={[...periods, { value: 'custom', label: t("自定义") }]} onChange={next => {
       setCustom(next === 'custom'); if (typeof next === 'number') onChange?.(next);
     }} />{isCustom && <InputNumber aria-label={unit === 'seconds' ? t("缓存秒数") : t("缓存小时数")} value={value} min={0} max={unit === 'seconds' ? 2_147_483_647 : 2_147_483} precision={0}
@@ -55,7 +55,7 @@ export function SharedReadCacheDialog({ api, onClose }: { api: Api; onClose: () 
         <Form.Item label={t("缓存上限（MiB）")} name="maxMiB" extra={t("0 表示关闭缓存，1024 MiB = 1 GiB。")} rules={[{ required: true, type: 'integer', min: 0, max: 1_048_576 }]}><InputNumber min={0} max={1_048_576} precision={0} style={{ width: '100%' }} /></Form.Item>
         <Form.Item label={t("闲置缓存保留时间")} name="maxAgeHours" rules={[{ required: true, type: 'integer', min: 0, max: 2_147_483 }]}><CacheDuration unit="hours" /></Form.Item>
         <Failure error={configure.error} /><Failure error={clear.error} />
-        <div className="dialog-actions"><Space><Button danger disabled={changing} loading={clear.isPending} onClick={() => clear.mutate()}>{t("清理缓存")}</Button><Button loading={status.isFetching} disabled={changing} onClick={() => void status.refetch()}>{t("刷新统计")}</Button></Space>
+        <div className="dialog-actions"><Space wrap><Button danger disabled={changing} loading={clear.isPending} onClick={() => clear.mutate()}>{t("清理缓存")}</Button><Button loading={status.isFetching} disabled={changing} onClick={() => void status.refetch()}>{t("刷新统计")}</Button></Space>
           <Button type="primary" htmlType="submit" loading={configure.isPending} disabled={changing}>{t("保存")}</Button></div>
       </Form>
     </>}

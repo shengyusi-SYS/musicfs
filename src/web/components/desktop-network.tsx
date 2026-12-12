@@ -2,16 +2,19 @@ import { t } from '../i18n';
 import { useState } from 'react';
 import { Alert, App, Button, Form, InputNumber, Radio, Result, Skeleton, Typography } from 'antd';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { DesktopNetworkSettings } from '../../contracts/desktop';
+import type { DesktopNetworkSettings, DesktopNetworkView } from '../../contracts/desktop';
 import { ApiError, type Api } from '../api';
 import { Failure } from './feedback';
 
 type NetworkForm = { access: 'local' | 'lan'; port: number };
 
-export default function DesktopNetwork({ api, scope }: { api: Api; scope: 'management' | 'dav' }) {
+export default function DesktopNetwork({ api, scope, onSaved }: { api: Api; scope: 'management' | 'dav'; onSaved?(): void }) {
   const client = useQueryClient(); const { message } = App.useApp();
   const accessKey = scope === 'management' ? 'managementAccess' : 'davAccess';
   const portKey = scope === 'management' ? 'managementPort' : 'davPort';
+  function pendingRestart({ active, settings }: DesktopNetworkView) {
+    return settings[accessKey] !== active[accessKey] || settings[portKey] !== 0 && settings[portKey] !== active[portKey];
+  }
   const [managementClosed, setManagementClosed] = useState(false);
   const network = useQuery({ queryKey: ['desktop-network'], queryFn: ({ signal }) => api.desktopNetwork(signal),
     retry: (count, error) => !(error instanceof ApiError && error.status === 404) && count < 2 });
@@ -23,6 +26,7 @@ export default function DesktopNetwork({ api, scope }: { api: Api; scope: 'manag
       setManagementClosed(true); return;
     }
     message.success(t("访问设置已保存"));
+    if (scope === 'dav' && !pendingRestart(value)) onSaved?.();
     // A proxy/forwarder may publish its own port. Only update a direct address.
     if (scope === 'management' && Number(url.port || 80) === previousPort && previousPort !== value.active.managementPort && url.protocol === 'http:') {
       url.port = String(value.active.managementPort); location.assign(url.href);
@@ -31,7 +35,7 @@ export default function DesktopNetwork({ api, scope }: { api: Api; scope: 'manag
   if (network.error instanceof ApiError && network.error.status === 404) return null;
   const value = network.data;
   const settings: NetworkForm | undefined = value && { access: value.settings[accessKey], port: value.settings[portKey] };
-  const restartRequired = value && (value.settings[accessKey] !== value.active[accessKey] || value.settings[portKey] !== 0 && value.settings[portKey] !== value.active[portKey]);
+  const restartRequired = value && pendingRestart(value);
   if (managementClosed) return <Result status="success" title={t("已关闭局域网管理")} subTitle={t("请在运行 MusicFS 的电脑上继续管理。")} />;
   const lanAddresses = (urls: string[]) => urls.filter(url => new URL(url).hostname !== '127.0.0.1').map(url =>
     <Typography.Paragraph key={url}><Typography.Text copyable={{ text: url }}>{url}</Typography.Text></Typography.Paragraph>);

@@ -24,14 +24,6 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .welcome-surface { text-align: center; padding: 64px 24px; }
 .welcome-surface h2.ant-typography { font-size: 26px; margin: 24px 0 10px; }
 .welcome-surface .ant-btn { margin-top: 16px; }
-.instance-list, .mount-list { padding: 0; }
-.instance-row, .mount-row { display: flex; align-items: center; gap: 16px; padding: 24px; }
-.instance-row, .mount-row { border-bottom: 1px solid var(--line); }
-.instance-row:last-child, .mount-row:last-child { border-bottom: 0; }
-.source-avatar { flex: 0 0 42px; height: 42px; display: grid; place-items: center; background: var(--tint); color: var(--accent); border-radius: 12px; font-size: 18px; font-weight: 600; }
-.instance-identity { min-width: 0; flex: 1; overflow-wrap: anywhere; }
-.instance-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
-.instance-actions .ant-tag { margin: 0; }
 .mount-location { margin-top: 4px; font-size: 14px; overflow-wrap: anywhere; }
 .inline-error { margin-top: 8px; font-size: 13px; color: #b33636; }
 .field-block { display: flex; flex-direction: column; gap: 8px; margin: 20px 0; }
@@ -48,11 +40,6 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .ant-drawer-content-wrapper { max-width: 100vw; }
 .section-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px; }
 .section-heading h3.ant-typography { margin: 0; font-size: 19px; font-weight: 600; }
-.connection-tabs .ant-tabs-tab-btn .anticon { margin-inline-end: 6px; }
-.connection-tabs > .ant-tabs-nav { margin-bottom: 24px; }
-.connection-tabs > .ant-tabs-nav .ant-tabs-tab { padding-top: 0; padding-bottom: 16px; }
-.connection-card { max-width: 880px; }
-.dav-actions { margin-bottom: 16px; }
 .dav-qr { display: flex; justify-content: center; padding: 20px 0; }
 .dav-address-select { width: 100%; }
 .copy-field { margin-bottom: 24px; }
@@ -62,10 +49,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .copy-field-input .ant-input, .copy-field-input .ant-input-affix-wrapper { min-width: 0; }
 .copy-field-input > .ant-btn { flex-shrink: 0; }
 .credential-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-.connection-options { margin: 8px -12px -12px; border-top: 1px solid var(--line); border-radius: 0; padding-top: 12px; }
 .settings-content { padding-top: 8px; }
 .settings-content .ant-form { max-width: 520px; }
-.secondary-toolbar { margin-top: 16px; }
 .cache-summary { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 16px; }
 .cache-summary > strong { font-size: 28px; font-weight: 600; }
 .cache-summary > span { color: var(--muted); font-size: 13px; }
@@ -74,9 +59,9 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .auth-waiting .ant-qrcode { margin: 24px auto; }
 .auth-qr-image { display: block; width: 208px; height: 208px; object-fit: contain; margin: 24px auto; background: white; }
 .auth-actions { display: flex; justify-content: center; margin-top: 20px; width: 100%; }
-@media (max-width: 1100px) { .main-content { padding: 32px 28px 48px; } .instance-row, .mount-row { flex-wrap: wrap; } .instance-actions { margin-left: auto; } .credential-grid { grid-template-columns: 1fr; gap: 0; } }
-@media (max-width: 800px) {  .main-content { padding-inline: 24px; } .instance-row, .mount-row { gap: 12px; padding: 20px; } .source-avatar { width: 36px; flex-basis: 36px; height: 36px; } .root-row { align-items: flex-start; flex-direction: column; gap: 12px; } }
-@media (max-width: 640px) { .main-content { padding: 24px 16px 40px; } .page-heading { margin-bottom: 24px; } .page-heading h1.ant-typography { font-size: 26px; }  .page-actions { align-items: flex-start; } .surface { padding: 20px; } .instance-list, .mount-list { padding: 0; } .instance-actions { flex-basis: 100%; } .directory-surface { padding: 0 16px 8px; } .welcome-surface { padding: 48px 20px; } .welcome-surface h2.ant-typography { font-size: 23px; } .section-heading h3.ant-typography { font-size: 18px; } .access-panel { padding: 28px; } .copy-field-input .ant-btn { padding-inline: 10px; } }
+@media (max-width: 1100px) { .main-content { padding: 32px 28px 48px; } .credential-grid { grid-template-columns: 1fr; gap: 0; } }
+@media (max-width: 800px) {  .main-content { padding-inline: 24px; } }
+@media (max-width: 640px) { .main-content { padding: 24px 16px 40px; } .page-heading { margin-bottom: 24px; } .page-heading h1.ant-typography { font-size: 26px; }  .page-actions { align-items: flex-start; } .surface { padding: 20px; } .welcome-surface { padding: 48px 20px; } .welcome-surface h2.ant-typography { font-size: 23px; } .section-heading h3.ant-typography { font-size: 18px; } .access-panel { padding: 28px; } .copy-field-input .ant-btn { padding-inline: 10px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 .field-description { color: var(--muted); font-size: 12px; margin: 4px 0 14px; }
 .field-description > summary { cursor: pointer; width: fit-content; color: var(--accent); }

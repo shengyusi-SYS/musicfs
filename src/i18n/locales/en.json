@@ -1,4 +1,12 @@
 {
+  "在手机或其他播放器中使用": "Listen on your phone or another player",
+  "访问设置": "Access settings",
+  "查看账号密码": "Show credentials",
+  "收起账号密码": "Hide credentials",
+  "WebDAV 访问设置": "WebDAV access settings",
+  "用手机扫码前，请先允许局域网设备访问 WebDAV。": "Allow LAN devices to access WebDAV before scanning with your phone.",
+  "使用 HTTPS 地址和 WebDAV 账号密码映射网络驱动器。": "Map a network drive with this HTTPS URL and your WebDAV credentials.",
+  "移除挂载和缓存": "Remove mount and cache",
   "随包插件已不可用，请重新选择或上传插件 ZIP。": "This bundled plugin is no longer available. Select another plugin or upload a ZIP.",
   "显示方式": "View",
   "歌曲": "Tracks",
