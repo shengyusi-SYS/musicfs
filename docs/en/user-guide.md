@@ -33,7 +33,7 @@ Source settings change its configuration. The source menu lets you sign in again
 
 ## Browse and arrange
 
-Choose a source or playlist in the left tree; the center shows its contents. Open **Player folders** to arrange the folders your players see. Drag the divider to resize it; small windows use drawers.
+Choose a source or playlist in the left tree; the center shows its contents. Choose **Organize** to arrange the folders your players see. Drag the divider to resize it; small windows use drawers.
 
 The arrow expands a tree node, while the name opens its contents. Search filters the current folder. Returning to a recent folder restores your search, selection, page and scroll position. Browser history and reload retain the current location.
 

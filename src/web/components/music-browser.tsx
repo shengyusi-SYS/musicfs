@@ -2,8 +2,8 @@ import { t, currentLanguage } from '../i18n';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { LRUCache } from 'lru-cache';
 import type { GetRef } from 'antd';
-import { Alert, Breadcrumb, Button, Empty, Input, Skeleton, Space, Table, Typography } from 'antd';
-import { FileOutlined, FolderOutlined, HolderOutlined, PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons';
+import { Alert, Breadcrumb, Button, Dropdown, Tooltip, Empty, Input, Skeleton, Space, Table, Typography } from 'antd';
+import { SoundOutlined, AppstoreOutlined, UnorderedListOutlined, SortAscendingOutlined, FolderFilled, HolderOutlined, PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import type { LayoutNode, SourceInstance } from '../../contracts/management';
 import type { Api } from '../api';
@@ -15,7 +15,7 @@ import { findNode } from '../pages/layout-draft';
 import type { LayoutActions } from './use-layout-actions';
 import { MusicDragRow, MusicSourceDrag, sourceDrag } from './music-drag';
 
-export type MusicBrowserView = { filter: string; selected: React.Key[]; page: number; scrollTop: number };
+export type MusicBrowserView = { filter: string; selected: React.Key[]; page: number; scrollTop: number; sort?: string };
 export function MusicBrowser({ api, instances, location, open, actions, login, nodes, views, layoutActions, add, editingDisabled }: {
   api: Api; instances: SourceInstance[]; location: MusicLocation; open(location: MusicLocation): void;
   actions(source: NonNullable<MusicListing['source']>, authentication: boolean, metadata: { disabled: boolean; run(): void } | null): React.ReactNode;
@@ -29,7 +29,7 @@ export function MusicBrowser({ api, instances, location, open, actions, login, n
     const next = { ...currentView.current, ...patch }; currentView.current = next; views.set(viewKey, next); setView(next);
   }
   const listing = useMusicListing(api, location, instances, nodes);
-  useLayoutEffect(() => { if (!listing.isPending) table.current?.scrollTo({ top: currentView.current.scrollTop }); }, [listing.isPending, view.page, filter]);
+  useLayoutEffect(() => { if (!listing.isPending) table.current?.scrollTo({ top: currentView.current.scrollTop }); }, [listing.isPending, view.page, filter, view.sort]);
   const source = listing.source;
   const instance = instances.find(value => value.id === source?.instanceId);
   const configuration = useQuery({ queryKey: ['configuration', source?.pluginId], enabled: !!source?.pluginId, queryFn: ({ signal }) => api.configuration(source!.pluginId, signal) });
@@ -37,7 +37,19 @@ export function MusicBrowser({ api, instances, location, open, actions, login, n
   const refresh = usePersistentRefresh(api, { instanceId: source?.instanceId, operationId: pending });
   const busy = refresh.active || refresh.starting || refresh.preparing;
   const reauthorize = instance && configuration.data?.authentication ? () => login(instance) : undefined;
-  const entries = useMemo(() => listing.data?.entries.filter(entry => entry.name.toLocaleLowerCase().includes(filter.trim().toLocaleLowerCase())) ?? [], [listing.data, filter]);
+  const [grid, setGrid] = useState(() => localStorage.getItem('musicfs.folder-view') !== 'list');
+  const folders = !!listing.data?.entries.length && listing.data.entries.every(entry => entry.kind === 'directory');
+  const language = currentLanguage();
+  const entries = useMemo(() => {
+    const query = filter.trim().toLocaleLowerCase();
+    const matches = listing.data?.entries.filter(entry => entry.name.toLocaleLowerCase().includes(query)) ?? [];
+    if (view.sort && view.sort !== 'original') {
+      const collator = new Intl.Collator(language, { numeric: true, sensitivity: 'base' });
+      matches.sort((a, b) => collator.compare(a.name, b.name) * (view.sort === 'desc' ? -1 : 1));
+    }
+    return matches;
+  }, [listing.data, filter, language, view.sort]);
+  const switchLabel = grid ? t("列表视图") : t("网格视图");
   const layoutNode = location.target.kind === 'layout' && location.target.directoryRef === undefined ? findNode(nodes, location.target.nodeId) : undefined;
   const editableListing = location.target.kind === 'layout' && (location.target.nodeId === '' || layoutNode?.kind === 'group');
   const currentDirectory = location.target.kind === 'source' || location.target.kind === 'layout' && location.target.directoryRef !== undefined ? sourceDirectory(location, listing.roots, nodes) : undefined;
@@ -47,14 +59,14 @@ export function MusicBrowser({ api, instances, location, open, actions, login, n
   const selectedDirectories = listing.data?.entries.flatMap(entry => {
     const directory = entryDirectory(entry); return directory && selectedKeys.has(locationKey(entry.location!)) ? [directory] : [];
   }) ?? [];
-  const crumbs = [...location.ancestors, location];
+  const crumbs = location.ancestors;
   function crumbName(crumb: typeof crumbs[number]) {
     const target = crumb.target;
     return target.kind === 'source' && target.directoryRef === undefined ? instances.find(value => value.id === target.instanceId)?.name ?? crumb.name : crumb.name;
   }
   return <section className="music-content" aria-label={t("音乐内容")}>
     <div className={'music-breadcrumb' + (!location.ancestors.length ? ' music-breadcrumb-root' : '')}>
-      {!!location.ancestors.length && <Breadcrumb items={crumbs.map((crumb, index) => ({ title: index === crumbs.length - 1 ? crumbName(crumb) : <button className="text-button" onClick={() => open({ ...crumb, ancestors: crumbs.slice(0, index) })}>{crumbName(crumb)}</button> }))} />}
+      {!!location.ancestors.length && <Breadcrumb items={crumbs.map((crumb, index) => ({ title: <button className="text-button" onClick={() => open({ ...crumb, ancestors: crumbs.slice(0, index) })}>{crumbName(crumb)}</button> }))} />}
     </div>
     <header className="music-content-heading"><div><Typography.Title level={2}><MusicSourceDrag data={currentDirectory && instance && !editingDisabled ? sourceDrag(instance.id, [currentDirectory]) : undefined}>
         {currentDirectory && <HolderOutlined className="music-title-drag-handle" />}{location.target.kind === 'source' && location.target.directoryRef === undefined ? instance?.name ?? location.name : location.name}</MusicSourceDrag></Typography.Title>
@@ -72,8 +84,18 @@ export function MusicBrowser({ api, instances, location, open, actions, login, n
     </div>
     <div className="music-list-toolbar"><Input prefix={<SearchOutlined />} placeholder={t("搜索当前目录")} aria-label={t("搜索当前目录")} allowClear value={filter} onChange={event => update({ filter: event.target.value, page: 1, scrollTop: 0 })} />
       {selectedDirectories.length > 0 && instance ? <Button disabled={editingDisabled} onClick={() => add(instance, selectedDirectories)}>{t('添加 {{count, number}} 项到…', { count: selectedDirectories.length })}</Button> : filter && <Typography.Text type="secondary">{t('{{count, number}} 项', { count: entries.length })}</Typography.Text>}
+      <div className="view-tools">
+        <Dropdown trigger={['click']} menu={{ selectable: true, selectedKeys: [view.sort ?? 'original'],
+          items: [{ key: 'original', label: t("原始顺序") }, { key: 'asc', label: t("名称升序") }, { key: 'desc', label: t("名称降序") }],
+          onClick: ({ key }) => update({ sort: key, page: 1, scrollTop: 0 }) }}>
+          <Button aria-label={t("按名称排序")} title={t("按名称排序")} type={view.sort && view.sort !== 'original' ? 'primary' : 'default'} icon={<SortAscendingOutlined />} />
+        </Dropdown>
+        {folders && <Tooltip title={switchLabel}><Button aria-label={switchLabel} icon={grid ? <UnorderedListOutlined /> : <AppstoreOutlined />} onClick={() => {
+          localStorage.setItem('musicfs.folder-view', grid ? 'list' : 'grid'); setGrid(!grid); update({ scrollTop: 0 });
+        }} /></Tooltip>}
+      </div>
     </div>
-    {listing.isPending ? <Skeleton className="music-list-loading" active paragraph={{ rows: 6 }} /> : listing.data && <Table<MusicEntry> ref={table} className="music-file-table" size="middle" dataSource={entries} components={{ body: { row: MusicDragRow } }}
+    {listing.isPending ? <Skeleton className="music-list-loading" active paragraph={{ rows: 6 }} /> : listing.data && <Table<MusicEntry> ref={table} className={'music-file-table' + (folders && grid && entries.length ? ' folder-grid' : '')} size="middle" dataSource={entries} components={{ body: { row: MusicDragRow } }}
       onScroll={event => { currentView.current = { ...currentView.current, scrollTop: event.currentTarget.scrollTop }; views.set(viewKey, currentView.current); }}
       onRow={entry => {
         const root = entryDirectory(entry); const chosen = selectedDirectories.some(item => item.sourceId === root?.sourceId && item.directoryRef === root?.directoryRef) ? selectedDirectories : root ? [root] : [];
@@ -85,8 +107,12 @@ export function MusicBrowser({ api, instances, location, open, actions, login, n
         {!filter && location.target.kind === 'layout' && <Button onClick={() => layoutActions.createFolder(layoutNode?.kind === 'group' ? layoutNode.id : null)} disabled={editingDisabled}>{t("新建文件夹")}</Button>}
       </Empty> }} columns={[
         { title: t("名称"), key: 'name', render: (_value, entry) => entry.location
-          ? <button className="music-folder-link" onClick={() => open(entry.location!)}><FolderOutlined /><span>{entry.name}</span></button>
-          : <span className="music-file-name"><FileOutlined /><span>{entry.name}</span></span> },
+          ? <button className="music-folder-link" onClick={() => open(entry.location!)}><FolderFilled /><span>{entry.name}</span></button>
+          : <span className="music-file-name"><SoundOutlined /><span>{entry.name}</span></span> },
+        ...(!folders ? [{ title: t("格式"), key: 'format', width: 94, render: (_: unknown, entry: MusicEntry) => {
+          const format = entry.kind === 'file' && entry.name.match(/\.([a-z0-9]{1,8})$/i)?.[1];
+          return format ? <span className="file-format">{format.toUpperCase()}</span> : null;
+        } }] : []),
         ...(editableListing ? [{ title: '', key: 'actions', width: 48, render: (_value: unknown, entry: MusicEntry) => {
           const target = entry.location?.target; const node = target?.kind === 'layout' && target.directoryRef === undefined ? findNode(nodes, target.nodeId) : undefined;
           return node ? layoutActions.button(node) : null;

@@ -1,4 +1,12 @@
 {
+  "名称降序": "Name Z–A",
+  "名称升序": "Name A–Z",
+  "原始顺序": "Original order",
+  "按名称排序": "Sort by name",
+  "格式": "Format",
+  "列表视图": "List view",
+  "网格视图": "Grid view",
+  "整理目录": "Organize",
   "使用 ADMIN_TOKEN 登录后，可在设置中重设账号密码。": "Sign in with ADMIN_TOKEN, then reset your account credentials in Settings.",
   "错误编号：{{id}}": "Error ID: {{id}}",
   "请求失败（{{value0}}）": "Request failed ({{value0}})",

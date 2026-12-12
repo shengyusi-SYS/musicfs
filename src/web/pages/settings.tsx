@@ -1,5 +1,6 @@
+import './settings.css';
 import { t } from '../i18n';
-import { App, Button, Form, Input, Skeleton, Switch, Typography } from 'antd';
+import { App, Button, Form, Input, Grid, Select, Skeleton, Tabs, Switch, Typography } from 'antd';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { DesktopPreferences } from '../../contracts/desktop';
 import type { Api } from '../api';
@@ -8,20 +9,39 @@ import { Failure } from '../components/feedback';
 import { UpdateRules } from '../components/update-rules';
 import DesktopDiagnostics from '../components/desktop-diagnostics';
 
-export default function Settings({ api, desktop }: { api: Api; desktop: boolean }) {
+export default function Settings({ api, desktop, tab, setTab }: {
+  api: Api; desktop: boolean; tab: string; setTab(value: string): void;
+}) {
+  const screens = Grid.useBreakpoint();
+  const items = [
+    { key: 'account', label: t("登录账号"), children: <AccountSettings api={api} /> },
+    ...(desktop ? [
+      { key: 'startup', label: t("启动与挂载"), children: <DesktopStartup api={api} /> },
+      { key: 'network', label: t("管理页面访问"), children: <section className="surface"><DesktopNetwork api={api} scope="management" /></section> }
+    ] : []),
+    { key: 'updates', label: t("自动更新"), children: <UpdateRules api={api} /> },
+    ...(desktop ? [{ key: 'logs', label: t("日志与诊断"), children: <DesktopDiagnostics api={api} /> }] : [])
+  ];
+  return <Tabs className="settings-tabs" activeKey={tab} onChange={setTab} items={items}
+    renderTabBar={(props, TabBar) => screens.md ? <TabBar {...props} /> :
+      <Select className="settings-picker" aria-label={t("设置")} size="large" value={tab} onChange={setTab}
+        options={items.map(({ key, label }) => ({ value: key, label }))} />} />;
+}
+
+function AccountSettings({ api }: { api: Api }) {
   const client = useQueryClient(); const { message } = App.useApp();
   const access = useQuery({ queryKey: ['access'], queryFn: () => api.access() });
   const [form] = Form.useForm<{ username: string; password: string }>();
   const account = useMutation({ mutationFn: (values: { username: string; password: string }) => api.saveAccount(values.username.trim(), values.password),
-    onSuccess: value => { client.setQueryData(['access'], { ...access.data, ...value }); form.setFieldValue('password', ''); message.success(t("登录账号已保存")); } });
-  return <div className="settings-sections"><section className="surface"><div className="section-heading"><Typography.Title level={3}>{t("登录账号")}</Typography.Title></div>
+    onSuccess: (value, submitted) => { client.setQueryData(['access'], { ...access.data, ...value }); form.setFieldsValue({ username: value.username ?? submitted.username.trim(), password: '' }); message.success(t("登录账号已保存")); } });
+  return <section className="surface"><div className="section-heading"><Typography.Title level={3}>{t("登录账号")}</Typography.Title></div>
     <Failure error={access.error} retry={() => void access.refetch()} />
-    {access.isPending ? <Skeleton active /> : <Form form={form} className="account-form" layout="vertical" initialValues={{ username: access.data?.passwordConfigured ? access.data.username : 'admin' }} onFinish={values => account.mutate(values)}>
+    {access.isPending ? <Skeleton active /> : <Form form={form} className="account-form" layout="vertical" disabled={account.isPending} requiredMark={false} initialValues={{ username: access.data?.passwordConfigured ? access.data.username : 'admin' }} onFinish={values => account.mutate(values)}>
       <Form.Item label={t("用户名")} name="username" rules={[{ required: true, whitespace: true, message: t("请输入用户名") }, { max: 64 }]}><Input autoComplete="username" maxLength={64} /></Form.Item>
-      <Form.Item label={access.data?.passwordConfigured ? t("新密码") : t("密码")} name="password" rules={[{ required: true, message: t("请输入密码") }, { min: 8, max: 128, message: t("密码须为 8—128 个字符") }]}><Input.Password autoComplete="new-password" /></Form.Item>
+      <Form.Item label={access.data?.passwordConfigured ? t("新密码") : t("密码")} name="password" validateTrigger="onBlur" rules={[{ required: true, message: t("请输入密码") }, { min: 8, max: 128, message: t("密码须为 8—128 个字符") }]}><Input.Password autoComplete="new-password" placeholder={t("密码须为 8—128 个字符")} /></Form.Item>
       <Failure error={account.error} /><Button type="primary" htmlType="submit" loading={account.isPending}>{access.data?.passwordConfigured ? t("保存账号与密码") : t("设置登录账号")}</Button>
     </Form>}
-  </section>{desktop && <><DesktopStartup api={api} /><section className="surface"><div className="section-heading"><Typography.Title level={3}>{t("管理页面访问")}</Typography.Title></div><DesktopNetwork api={api} scope="management" /></section><DesktopDiagnostics api={api} /></>}<UpdateRules api={api} /></div>;
+  </section>;
 }
 
 function DesktopStartup({ api }: { api: Api }) {

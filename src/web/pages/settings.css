@@ -1,0 +1,10 @@
+.settings-picker.ant-select {
+  width: 100%;
+  margin-bottom: 16px;
+}
+@media (max-width: 767.98px) {
+  .settings-tabs .account-form .ant-btn-primary { width: 100%; }
+  .settings-tabs .account-form input { font-size: 16px; }
+  .settings-tabs .setting-row { gap: 12px; }
+  .settings-tabs .setting-row .ant-switch { flex-shrink: 0; }
+}

@@ -1,24 +1,11 @@
 /* One source sidebar belongs to the app shell; the player tree is optional. */
 .workspace-library { height: 100dvh; min-height: 0; overflow: hidden; }
-.workspace-library > .main-layout { min-height: 0; }
-.workspace-library .sidebar { width: 248px; flex-basis: 248px; padding: 24px 14px 16px; }
-.workspace-library .wordmark { font-size: 26px; margin: 0 10px 20px; }
-.workspace-library .sidebar > .ant-menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
-.workspace-library .sidebar > .ant-menu::before, .workspace-library .sidebar > .ant-menu::after, .workspace-library .sidebar .ant-menu-item-divider { display: none; }
-.workspace-library .sidebar .ant-menu-item { padding-inline: 10px !important; margin: 0; height: 38px; font-size: 12px; }
-.workspace-library .sidebar .ant-menu-title-content { font-size: 12px; }
-.workspace-library .sidebar .ant-menu-item-icon + .ant-menu-title-content { margin-inline-start: 6px; }
-.workspace-library .sidebar-footer { padding: 12px 8px 0; flex-shrink: 0; }
-.workspace-library .sidebar-footer .version { display: inline; margin-left: 12px; }
-.workspace-library .sidebar-footer .ant-btn { margin-top: 5px; }
-.library-sidebar-slot { display: flex; flex-direction: column; flex: 1; min-height: 0; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
-.library-sidebar-slot[hidden] { display: none; }
-.library-sidebar-slot .music-tree-pane { padding: 0; background: transparent; }
-.music-main { max-width: none; min-height: 0; height: 100%; padding: 24px; display: flex; flex-direction: column; }
+.workspace-library .main-layout { min-height: 0; }
+.music-main { max-width: none; min-height: 0; height: 100%; padding: 0; display: flex; flex-direction: column; }
 .music-library { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .music-workspace-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; flex-shrink: 0; gap: 12px; margin-bottom: 18px; }
 .music-workspace-toolbar h1.ant-typography { font-size: 23px; font-weight: 650; letter-spacing: -.6px; margin: 0; }
-.music-workspace { flex: 1; min-height: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.music-workspace { flex: 1; min-height: 0; border-top: 1px solid var(--line); background: var(--surface); overflow: hidden; }
 .music-splitter > .ant-splitter-panel { scrollbar-width: thin; }
 .music-player-closed > .ant-splitter-bar { display: none; }
 .music-content { min-width: 0; padding: 22px 24px 8px; height: 100%; display: flex; flex-direction: column; min-height: 0; }
@@ -44,7 +31,7 @@
 .music-folder-link .anticon { color: var(--accent); }
 .music-file-name .anticon { color: var(--muted); }
 .music-list-loading { padding: 8px 12px; }
-.music-tree-pane { display: flex; flex-direction: column; height: 100%; min-height: 0; min-width: 0; padding: 12px 10px 18px; background: #f8faf9; }
+.music-tree-pane { display: flex; flex-direction: column; height: 100%; min-height: 0; min-width: 0; padding: 17px 14px; background: #f6f9f9; }
 .music-pane-heading { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 32px; margin-bottom: 10px; padding-inline: 4px; flex-shrink: 0; }
 .music-pane-heading h2 { font-size: 14px; font-weight: 600; margin: 0; white-space: nowrap; }
 .music-pane-heading > span { display: flex; align-items: center; }
@@ -98,26 +85,86 @@
   .music-tree .ant-tree-node-selected .music-tree-row:hover > .music-node-actions, .music-tree .ant-tree-node-selected .music-tree-row:focus-within > .music-node-actions { background: var(--tint); }
 }
 @media (max-width: 991.98px) {
-  .music-main { padding: 20px; }
+
   .music-content { padding-inline: 20px; }
 }
 @media (max-width: 767.98px) {
-  .workspace-library { flex-direction: column !important; }
-  .workspace-library .sidebar { position: static; height: auto; width: 100%; flex-basis: auto; padding: 16px 14px 8px; border-right: 0; border-bottom: 1px solid var(--line); }
-  .workspace-library .wordmark { font-size: 22px; margin: 0 8px 10px; }
-  .workspace-library .sidebar > .ant-menu { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .workspace-library .sidebar .ant-menu-item { padding-inline: 4px !important; height: 34px; text-align: center; }
-  .workspace-library .sidebar .ant-menu-item-icon, .workspace-library .sidebar-footer, .library-sidebar-slot { display: none; }
-  .music-main { padding: 16px 12px 12px; }
+
   .music-content { padding: 18px 16px 4px; }
   .music-workspace-toolbar { gap: 10px; margin-bottom: 12px; }
   .music-workspace-toolbar h1.ant-typography { font-size: 20px; }
   .music-workspace-toolbar .ant-btn { padding-inline: 8px; font-size: 13px; }
   .music-toolbar-actions { margin-left: auto; }
-  .music-library .mobile-disconnect, .music-sources-toggle.ant-btn { display: inline-flex; }
+  .music-sources-toggle.ant-btn { display: inline-flex; }
   .music-breadcrumb { margin-bottom: 14px; }
   .music-content-heading { gap: 10px; margin-bottom: 16px; }
   .music-content-heading h2.ant-typography { font-size: 21px; }
   .music-list-toolbar .ant-input-affix-wrapper { width: 100%; }
   .music-node-menu { min-width: 32px; min-height: 32px; }
+}
+
+.music-main { background: white; }
+.music-library .music-workspace-toolbar { padding: 16px 26px; margin: 0; }
+.music-workspace-toolbar .music-layout-toggle[aria-expanded=true] { background: var(--tint); color: var(--accent); border-color: #aedcd2; }
+
+.music-pane-heading { min-height: 36px; margin-bottom: 16px; }
+.music-pane-heading h2 { font-size: 16px; }
+.music-pane-heading .ant-btn { color: var(--accent); }
+.music-tree-filter.ant-input-affix-wrapper { padding: 6px 10px; border-radius: 8px; margin-bottom: 16px; }
+.music-tree.ant-tree { font-size: 14px; }
+.music-tree .ant-tree-node-content-wrapper { border-radius: 7px; }
+.music-tree .ant-tree-iconEle { margin-right: 4px; }
+.music-content { padding: 24px 26px 8px; container-type: inline-size; }
+.music-content-heading h2.ant-typography { font-size: 25px; font-weight: 650; }
+.music-list-toolbar { gap: 8px; }
+.music-list-toolbar .ant-input-affix-wrapper { flex: 1; max-width: 360px; min-width: 110px; }
+.view-tools { display: flex; margin-left: auto; gap: 6px; }
+.music-file-name .anticon { color: var(--accent); }
+.file-format { font-size: 11px; font-weight: 650; color: var(--muted); letter-spacing: .5px; }
+.music-folder-link .anticon { font-size: 21px; color: #dfa344; }
+.folder-grid .ant-table-tbody { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(210px,100%),1fr)); gap: 14px; padding: 2px 2px 14px; }
+.folder-grid .ant-table-body table { display: block; width: 100% !important; }
+.folder-grid .ant-table-body colgroup { display: none; }
+.folder-grid .ant-table-tbody > tr.ant-table-row { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 12px; background: white; overflow: hidden; }
+.folder-grid .ant-table-tbody > tr.ant-table-row:hover { background: #f5faf9; border-color: #a9d4cc; }
+.folder-grid .ant-table-tbody > tr.ant-table-row-selected { border-color: var(--accent); background: var(--tint); }
+.folder-grid .ant-table-tbody > tr.ant-table-row > td { display: block; padding: 0; border: none; background: transparent !important; }
+.folder-grid td:has(.music-folder-link) { flex: 1; min-width: 0; }
+.folder-grid .music-folder-link { padding: 18px 14px; flex-direction: column; align-items: flex-start; gap: 12px; font-weight: 550; }
+.folder-grid .music-folder-link .anticon { font-size: 35px; }
+.folder-grid .ant-table-row:nth-child(3n+2) .music-folder-link .anticon { color: #49aa99; }
+.folder-grid .ant-table-row:nth-child(3n) .music-folder-link .anticon { color: #799ed6; }
+.folder-grid .ant-table-row > td:first-child.ant-table-selection-column { padding-left: 12px; }
+.folder-grid .ant-table-row > td:last-child:not(:has(.music-folder-link)) { padding-right: 12px; }
+.folder-grid .ant-table-measure-row, .folder-grid .ant-table-header:not(:has(.ant-checkbox)) { display: none; }
+.folder-grid .ant-table-header:has(.ant-checkbox) { margin-bottom: 12px; }
+.music-library .welcome-surface { margin: auto; border: none; overflow: auto; }
+.record-art { position: relative; width: 170px; height: 122px; margin: auto; }
+.record-art i, .record-art b { position: absolute; width: 110px; height: 110px; top: 6px; }
+.record-art i { right: 0; border-radius: 50%; background: radial-gradient(circle,#fff 3%,#f4bc69 4% 22%,transparent 23%),repeating-radial-gradient(#19373a 0 3px,#315155 4px); }
+.record-art b { left: 8px; transform: rotate(-8deg); border-radius: 8px; background: radial-gradient(circle at 35% 32%,#fbd58c 0 13%,transparent 14%),radial-gradient(ellipse at 5% 110%,#08796c 0 48%,transparent 49%),linear-gradient(150deg,#c2eee3 58%,#47b5a1 59%); box-shadow: 0 6px 14px #17383c22; }
+@container (max-width: 520px) {
+  .music-content-heading .ant-btn { font-size: 13px; padding-inline: 9px; }
+  .music-content-heading .ant-space { gap: 5px !important; }
+  .folder-grid .ant-table-tbody { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  .folder-grid .music-folder-link { padding: 12px 8px; font-size: 13px; }
+  .music-file-table .ant-table-cell { padding-inline: 6px; }
+}
+@media (max-width: 767.98px) {
+  .music-library .music-workspace-toolbar { padding: 10px 12px; gap: 4px; }
+  .music-workspace-toolbar h1.ant-typography { display: none; }
+  .music-content { padding: 16px 12px 6px; }
+  .music-content-heading h2.ant-typography { font-size: 21px; }
+  .music-workspace-toolbar .ant-btn { padding-inline: 7px; font-size: 12px; gap: 4px; }
+  .music-workspace-toolbar .ant-btn:not(.music-sources-toggle) .anticon { display: none; }
+  .music-workspace-toolbar .ant-space { gap: 4px !important; }
+}
+
+@media (max-width: 991.98px) {
+  .music-splitter > .ant-splitter-panel:first-child { flex: 1 1 100% !important; min-width: 0 !important; }
+  .music-splitter > .ant-splitter-panel:last-child, .music-splitter > .ant-splitter-bar { display: none; }
+}
+@media (max-height: 560px) {
+  .music-content { overflow: auto; }
+  .music-file-table { min-height: 210px; }
 }

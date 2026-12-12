@@ -1,9 +1,9 @@
 import { t } from '../i18n';
-import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { LRUCache } from 'lru-cache';
 import { Alert, App, Button, Drawer, Dropdown, Grid, Skeleton, Space, Tooltip, Typography } from 'antd';
-import { CloseOutlined, FolderOpenOutlined, LinkOutlined, MoreOutlined, PlusOutlined, RedoOutlined, SettingOutlined, UndoOutlined, MenuOutlined, PartitionOutlined } from '@ant-design/icons';
+import { CloseOutlined, LinkOutlined, MoreOutlined, PlusOutlined, RedoOutlined, SettingOutlined, UndoOutlined, MenuOutlined, PartitionOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { SourceInstance } from '../../contracts/management';
 import type { Api } from '../api';
@@ -26,8 +26,8 @@ import './music-workspace.css';
 
 const Authentication = lazy(() => import('../components/authentication'));
 type Panel = { kind: 'create' } | { kind: 'settings'; instance: SourceInstance; directoryRef?: string | undefined; label: string };
-export default function MusicWorkspace({ api, sidebar, serviceControl, showPlugins, showConnection, initialPluginId, consumePlugin, draft, setDraft }: {
-  sidebar: HTMLElement | null; serviceControl: ReactNode;
+export default function MusicWorkspace({ api, sidebar, showPlugins, showConnection, initialPluginId, consumePlugin, draft, setDraft }: {
+  sidebar: HTMLElement | null;
   api: Api; showPlugins(continueAdding?: boolean): void; showConnection(): void; initialPluginId: string | null; consumePlugin(): void;
   draft: LayoutDraft | null; setDraft(draft: LayoutDraft | null): void;
 }) {
@@ -122,15 +122,15 @@ export default function MusicWorkspace({ api, sidebar, serviceControl, showPlugi
   const selectedSourceId = location.target.kind === 'source' ? location.target.instanceId : layoutSource(nodes, location)?.instanceId;
   const selectedSource = instances.data?.find(instance => instance.id === selectedSourceId);
   const missingPlugin = selectedSource && plugins.isSuccess && !plugins.data.some(plugin => plugin.manifest.id === selectedSource.pluginId && plugin.status === 'active');
-  return <div className="music-library">{sidebar && screens.md && createPortal(tree('sources'), sidebar)}<div className="music-workspace-toolbar"><Space><Typography.Title level={1}>{t("音乐库")}</Typography.Title>
+  return <div className="music-library">{sidebar && screens.md && !!instances.data?.length && createPortal(tree('sources'), sidebar)}{!!instances.data?.length && <div className="music-workspace-toolbar"><Space><Typography.Title level={1}>{t("音乐库")}</Typography.Title>
     <Button className="music-sources-toggle" icon={<MenuOutlined />} onClick={() => showTree('sources')}>{t("来源")}</Button>
-  </Space><Space className="music-toolbar-actions"><Button className="music-layout-toggle" type={organizerOpen && screens.lg ? 'default' : 'text'} icon={<PartitionOutlined />} aria-expanded={screens.lg ? organizerOpen : treeOpen && treePanel === 'layout'} onClick={toggleOrganizer}>{t("播放器目录")}{draft && <span className="unsaved-dot" />}</Button>
-    <Button type="primary" icon={<LinkOutlined />} loading={layout.saving} disabled={layout.conflicted} onClick={() => draft ? layout.save(showConnection) : showConnection()}>{draft ? t("保存并连接") : t("连接播放器")}</Button>{serviceControl}</Space></div>
+  </Space><Space className="music-toolbar-actions"><Button className="music-layout-toggle" type={organizerOpen && screens.lg ? 'default' : 'text'} icon={<PartitionOutlined />} aria-expanded={screens.lg ? organizerOpen : treeOpen && treePanel === 'layout'} onClick={toggleOrganizer}>{t("整理目录")}{draft && <span className="unsaved-dot" />}</Button>
+    <Button type="primary" icon={<LinkOutlined />} loading={layout.saving} disabled={layout.conflicted} onClick={() => draft ? layout.save(showConnection) : showConnection()}>{draft ? t("保存并连接") : t("连接播放器")}</Button></Space></div>}
     <Failure error={instances.error} retry={() => void instances.refetch()} /><Failure error={remove.error ?? logout.error ?? layout.saveError} />
     <SourceRootsFeedback api={api} error={layout.error} reload={layout.reload} />
     {layout.conflicted && <Alert className="feedback" type="warning" showIcon title={t("目录已在其他窗口更新")} action={<Button onClick={layout.discard}>{t("载入最新目录")}</Button>} />}
     {missingPlugin && <Alert className="feedback" type="info" showIcon title={t("此来源需要安装插件")} action={<Button size="small" onClick={() => showPlugins()}>{t("安装插件")}</Button>} />}
-    {instances.isPending ? <Skeleton active /> : instances.isError ? null : !instances.data?.length ? <section className="surface welcome-surface"><div className="welcome-symbol"><FolderOpenOutlined /></div><Typography.Title level={2}>{t("把喜欢的音乐放在一起")}</Typography.Title>
+    {instances.isPending ? <Skeleton active /> : instances.isError ? null : !instances.data?.length ? <section className="surface welcome-surface"><div className="record-art" aria-hidden="true"><i/><b/></div><Typography.Title level={2}>{t("把喜欢的音乐放在一起")}</Typography.Title>
       <Typography.Paragraph type="secondary">{t("连接音乐账号，交给你常用的播放器。")}</Typography.Paragraph><Button type="primary" onClick={add}>{t("添加音乐来源")}</Button></section>
       : <MusicPanes open={!!screens.lg && organizerOpen} layout={tree('layout')} content={layout.loading && location.target.kind === 'layout' ? <Skeleton className="music-content" active /> : <MusicBrowser key={locationKey(location)} api={api} instances={instances.data} location={location} open={navigate} actions={actions} login={login}
           nodes={nodes} views={browserViews} layoutActions={layoutActions} editingDisabled={layout.disabled} add={(instance, roots) => setAdding({ instance, roots })} />} />}

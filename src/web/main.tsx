@@ -20,10 +20,10 @@ function LocalizedApp() {
     dayjs.locale(language === 'en' ? 'en' : 'zh-cn');
   }, [language]);
   return <ConfigProvider locale={language === 'en' ? enUS : zhCN} button={{ autoInsertSpace: false }} theme={{ token: {
-    colorPrimary: '#147d74', colorInfo: '#147d74', colorBgLayout: '#f4f6f5',
-    colorText: '#1d302e', colorTextSecondary: '#60716e', colorBorder: '#dce4e1',
-    borderRadius: 8, controlHeight: 40, fontSize: 15,
-    fontFamily: '"PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif'
+    colorPrimary: '#08796c', colorInfo: '#08796c', colorBgLayout: '#f6f8f8',
+    colorText: '#182c30', colorTextSecondary: '#5d7077', colorBorder: '#d9e2e4',
+    borderRadius: 8, controlHeight: 36, fontSize: 14,
+    fontFamily: 'Inter, system-ui, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif'
   } }}><AntApp><App /></AntApp></ConfigProvider>;
 }
 // Initialization uses bundled resources, so changing languages needs no network request.
