@@ -73,6 +73,8 @@ export function createApi(token = '', fetcher: typeof fetch = fetch, onUnauthori
     status: (signal?: AbortSignal) => request<Status>('/status', signal ? { signal } : {}),
     instances: (signal?: AbortSignal) => request<SourceInstance[]>('/instances', signal ? { signal } : {}),
     plugins: (signal?: AbortSignal) => request<PluginInstallation[]>('/plugins', signal ? { signal } : {}),
+    bundledPlugins: (signal: AbortSignal) => request<PluginInspection[]>('/plugins/bundled', { signal }),
+    installBundledPlugin: (revision: string) => request<PluginInstallation | PluginChange>('/plugins/bundled', json('POST', { revision })),
     inspectPlugin: (file: File) => request<PluginInspection>('/plugins/inspect', { method: 'POST', body: file }),
     inspectPluginUrl: (url: string) => request<PluginInspection>('/plugins/inspect-url', json('POST', { url })),
     install: (file: File) => request<PluginInstallation | PluginChange>('/plugins', { method: 'POST', body: file }),

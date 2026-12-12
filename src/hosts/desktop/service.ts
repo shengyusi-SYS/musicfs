@@ -12,6 +12,7 @@ import { readPackage, DEFAULT_PACKAGE_LIMITS } from '../../infrastructure/archiv
 import { createManagementApi } from '../../transport/http';
 import { createDav, type ReadCredentials } from '../../transport/dav';
 import { createDesktopPlugins } from './plugins';
+import { bundledPlugins } from './bundled-plugins';
 import type { MountManager } from '../../contracts/mounts';
 import { createDesktopRunner } from './background';
 import { createDesktopChanges } from './changes';
@@ -28,7 +29,7 @@ import type { DesktopLogging } from './logging';
 
 const logger = getLogger(['musicfs', 'mounts']);
 
-export async function createDesktopService(input: { directory: string; adminToken: string; instanceId?: string; dav: ReadCredentials; webRoot?: string; logging?: DesktopLogging; mounts?: MountManager; mountAction?: (id: string) => void; readCache?: { control: RcloneControl; controlDirectory: string } }) {
+export async function createDesktopService(input: { directory: string; adminToken: string; instanceId?: string; dav: ReadCredentials; webRoot?: string; resourcesDirectory?: string; logging?: DesktopLogging; mounts?: MountManager; mountAction?: (id: string) => void; readCache?: { control: RcloneControl; controlDirectory: string } }) {
   await mkdir(input.directory, { recursive: true, mode: 0o700 });
   const davAccess = await createDesktopDavAccess(input.directory, input.dav);
   const database = openSqlite(join(input.directory, 'state.sqlite'));
@@ -136,6 +137,7 @@ export async function createDesktopService(input: { directory: string; adminToke
   if (input.logging) app.route('/', createDesktopDiagnosticsHttp({ logging: input.logging, adminToken: input.adminToken, managementAuth: access.middleware }));
   app.route('/', createManagementApi({ host: 'desktop', adminToken: input.adminToken, managementAuth: access.middleware, sources, library, extensions,
     davAccess,
+    ...(input.resourcesDirectory ? { bundled: bundledPlugins(input.resourcesDirectory) } : {}),
     ...(input.mounts ? { mounts: input.mounts } : {}),
     ...(input.mountAction ? { mountAction: input.mountAction } : {}),
     maxPackageBytes: DEFAULT_PACKAGE_LIMITS.compressedBytes,

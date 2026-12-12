@@ -5,7 +5,7 @@ import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 import { version } from '../../../package.json';
 import type { HostKind, Json, Outcome } from '@musicfs/plugin-api';
-import type { Result, Connection, Status, PluginInstallation, SourceInstance, SourceConfiguration, Layout, ViewEntry, DirectoryListing, AuthenticationSession } from '../../contracts/management';
+import type { Result, Connection, Status, PluginInspection, PluginInstallation, SourceInstance, SourceConfiguration, Layout, ViewEntry, DirectoryListing, AuthenticationSession } from '../../contracts/management';
 import type { PluginChange } from '../../contracts/plugin-changes';
 import type { MountInput, MountManager } from '../../contracts/mounts';
 import type { RefreshView } from '../../contracts/refreshes';
@@ -70,6 +70,10 @@ export function createManagementApi(input: {
   managementAuth?: import('hono').MiddlewareHandler;
   connection?: Connection;
   davAccess?: DavAccess;
+  bundled?: {
+    list(signal: AbortSignal): Promise<PluginInspection[]>;
+    read(revision: string, signal: AbortSignal): Promise<Uint8Array | undefined>;
+  };
   fetchPackage?: (request: Request, origin: string) => Promise<Response>;
   mounts?: MountManager;
   mountAction?: (id: string) => void;
@@ -118,6 +122,13 @@ export function createManagementApi(input: {
     return c.json(await inspectPackage(await download(url, c.req.raw, input.maxPackageBytes, input.fetchPackage), input.host, c.req.raw.signal));
   });
   const installed = (c: Context, result: Installation | PluginChange) => c.json(result, 'operationId' in result ? 202 : 201);
+  app.get('/api/plugins/bundled', async c => c.json(input.bundled ? await input.bundled.list(c.req.raw.signal) : []));
+  app.post('/api/plugins/bundled', async c => {
+    const { revision } = z.object({ revision: z.hash('sha256') }).strict().parse(await json(c));
+    const archive = await input.bundled?.read(revision, c.req.raw.signal);
+    if (!archive) return c.json({ error: 'missing_plugin', message: '随包插件已不可用，请重新选择或上传插件 ZIP。' }, 404);
+    return installed(c, await input.install(archive, c.req.raw.signal));
+  });
   app.post('/api/plugins', async c => installed(c, await input.install(new Uint8Array(await c.req.arrayBuffer()), c.req.raw.signal)));
   app.post('/api/plugins/from-url', async c => {
     const { url } = urlInput.parse(await json(c));

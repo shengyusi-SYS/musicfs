@@ -166,7 +166,7 @@ export async function startDesktopBackground(input: { directory?: string; resour
       onError: error => getLogger(['musicfs', 'mounts']).warning('Saved mount restoration failed', errorFields(error)) });
     service = await createDesktopService({ directory, adminToken: credentials.adminToken, instanceId: credentials.instanceId, logging,
       mountAction: id => restore!.cancel(id),
-      dav: { username: credentials.username, password: credentials.password }, webRoot: join(resources, 'web'), mounts, readCache: { control, controlDirectory } });
+      dav: { username: credentials.username, password: credentials.password }, webRoot: join(resources, 'web'), resourcesDirectory: resources, mounts, readCache: { control, controlDirectory } });
     const app = new Hono();
     https = await createDesktopHttps({ directory: join(directory, 'https'), fetch: service.davApp.fetch });
     app.use('/__musicfs/*', bearerAuth({ token: credentials.adminToken }));
