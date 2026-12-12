@@ -3,8 +3,8 @@ import { createPortal } from 'react-dom';
 import { LRUCache } from 'lru-cache';
 import { Alert, Button, Select, Skeleton } from 'antd';
 import { ApiOutlined } from '@ant-design/icons';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { LayoutNode, SourceInstance } from '../../contracts/management';
+import { useQuery } from '@tanstack/react-query';
+import type { SourceInstance } from '../../contracts/management';
 import type { Api } from '../api';
 import { t } from '../i18n';
 import { useSidebar } from '../components/app-frame';
@@ -16,13 +16,12 @@ import { MusicPanes } from '../library/music-panes';
 import { PlayerFolder } from '../library/player-folder';
 import { sourceDrag } from '../library/music-drag';
 import { MusicBrowser, type MusicBrowserView } from '../library/music-browser';
-import { currentLayoutLocation, exportedMusic, layoutLocation, locationKey, sourceLocation, useMusicNavigation, type MusicLocation } from '../library/music-navigation';
+import { exportedMusic, sourceLocation } from '../library/music-navigation';
 import type { useLibrarySession, LibraryLayout } from '../library/use-library-layout';
 import { useLayoutActions } from '../library/use-layout-actions';
 import { useSourceActions } from '../library/source-actions';
 import { usePluginActions } from '../plugins/plugin-actions';
-import { layoutSource, rootsQuery, sourcePerspective, type SourceRoot } from '../library/music-listing';
-import { locateNode } from '../library/layout-draft';
+import { useWorkspaceLocation } from '../library/use-workspace-location';
 import { SourceRootsFeedback } from '../library/source-roots-feedback';
 import './music-workspace.css';
 
@@ -40,59 +39,21 @@ export default function MusicWorkspace({ active, session: { instances, layout },
   </Activity>;
 }
 
-function folderFor(nodes: LayoutNode[], location: MusicLocation) {
-  const found = location.target.kind === 'layout' && locateNode(nodes, location.target.nodeId);
-  return found ? found.node.kind === 'group' ? found.node.id : found.parentId : null;
-}
-
 function LibraryView({ api, showConnection, showPlugins, initialPluginId, consumePlugin, instances, layout }: Omit<Props, 'active' | 'session'> & {
   instances: SourceInstance[]; layout: LibraryLayout;
 }) {
   const sidebar = useSidebar();
-  const client = useQueryClient();
   const plugins = useQuery({ queryKey: ['plugins'], queryFn: ({ signal }) => api.plugins(signal) });
   const pluginActions = usePluginActions();
-  const navigation = useMusicNavigation();
   const [views] = useState(() => new LRUCache<string, MusicBrowserView>({ max: 40 }));
-  const [lastSource, setSource] = useState<MusicLocation>();
-  const [lastFolder, setFolder] = useState<string | null>(null);
-  const [pane, setPane] = useState<'source' | 'player'>('source');
-  const nodes = layout.nodes ?? [];
-  const current = currentLayoutLocation(nodes, navigation.location);
   const { organizing } = layout;
-  const lastTarget = lastSource?.target;
-  const source = lastTarget?.kind === 'source' && instances.some(item => item.id === lastTarget.instanceId) ? lastSource : undefined;
-  const browser = organizing && instances[0] ? source ?? sourceLocation(instances[0]) : current;
-  const accountId = browser.target.kind === 'source' ? browser.target.instanceId : layoutSource(nodes, browser)?.instanceId;
-  const account = instances.find(instance => instance.id === accountId);
+  const nodes = layout.nodes ?? [];
+  const { current, browser, target, selected, destination, pane, setPane, account, viewKey, navigate, organize, finish }
+    = useWorkspaceLocation(api, instances, layout, sidebar.close);
   const missing = account && plugins.isSuccess && !plugins.data.some(plugin => plugin.manifest.id === account.pluginId && plugin.status === 'active');
-  const destination = organizing || current.target.kind !== 'layout' ? lastFolder && locateNode(nodes, lastFolder) ? lastFolder : null : folderFor(nodes, current);
-  const target = layoutLocation(nodes, destination ?? '');
-
-  function fromPlayer(next: MusicLocation) {
-    const alias = layoutSource(nodes, next);
-    if (!alias) return;
-    const instance = instances.find(item => item.id === alias.instanceId);
-    if (instance) return sourcePerspective(instance, next, nodes, client.getQueryData<SourceRoot[]>(rootsQuery(api, instance).queryKey));
-  }
-  function navigate(next: MusicLocation) {
-    sidebar.close();
-    const source = next.target.kind === 'source' ? next : organizing && fromPlayer(next);
-    if (source) { setSource(source); setPane('source'); }
-    else if (next.target.kind === 'layout') { setFolder(folderFor(nodes, next)); setPane('player'); }
-    if (!organizing) navigation.open(next);
-  }
-  function organize() {
-    if (current.target.kind === 'source') setSource(current);
-    else if (account) setSource(fromPlayer(current));
-    setFolder(destination); setPane('source');
-    layout.beginOrganizing();
-  }
   const actions = useLayoutActions(layout, organizing ? target : current, navigate);
-  const sourceActions = useSourceActions({ api, instances, initialPluginId, consumePlugin, showPlugins, open: navigate });
-  const selected = organizing && pane === 'player' ? target : browser;
+  const sourceActions = useSourceActions({ api, instances, viewKey, initialPluginId, consumePlugin, showPlugins, open: navigate });
   const tree = useTreeState(selected, actions.reveal, instances, nodes);
-  const viewKey = JSON.stringify([account?.epoch, locationKey(browser)]);
   const listing = <MusicBrowser key={viewKey} viewKey={viewKey} api={api} instances={instances} location={browser} open={navigate}
     actions={sourceActions} nodes={nodes} views={views} layoutActions={actions} editingDisabled={layout.disabled}
     {...(organizing && { destination: target.name })} add={(instance, roots, onAdded) => {
@@ -106,7 +67,7 @@ function LibraryView({ api, showConnection, showPlugins, initialPluginId, consum
         open={navigate} destination={destination} state={tree} addSource={() => { sidebar.close(); sourceActions.add(); }}
         reset={() => { layout.change(null); navigate(exportedMusic); }} />, sidebar.slot)}
       <LibraryToolbar location={current} instances={instances} open={navigate} layout={layout} connect={showConnection} organize={organize}
-        finish={() => layout.finishOrganizing(() => navigation.open(target))} />
+        finish={finish} />
     </>}
     <Failure error={sourceActions.error} />
     <Failure error={layout.saveError} retry={() => layout.save()} />
@@ -119,7 +80,7 @@ function LibraryView({ api, showConnection, showPlugins, initialPluginId, consum
       : organizing ? <MusicPanes active={pane} select={setPane} destination={destination ? target.name : t("播放器目录")}
         source={<div className="organize-source">
           <div className="organize-source-top">
-            <Select aria-label={t("选择音乐来源")} value={accountId} options={instances.map(item => ({ label: item.name, value: item.id }))}
+            <Select aria-label={t("选择音乐来源")} value={account?.id} options={instances.map(item => ({ label: item.name, value: item.id }))}
               onChange={id => navigate(sourceLocation(instances.find(item => item.id === id)!))} />
             {browser.ancestors.length > 0 && <LibraryPath sourcePicker location={browser} instances={instances} open={navigate} />}
           </div>{listing}

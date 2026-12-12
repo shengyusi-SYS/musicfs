@@ -11,11 +11,11 @@ import { exportedMusic, sourceLocation, type MusicLocation } from './music-navig
 import type { MusicListing } from './music-listing';
 
 const Authentication = lazy(() => import('../sources/authentication'));
-type Panel = { kind: 'create'; pluginId?: string } | { kind: 'settings'; instance: SourceInstance; directoryRef?: string | undefined; label: string }
+type Panel = { kind: 'create'; pluginId?: string } | { kind: 'settings'; viewKey: string; instance: SourceInstance; directoryRef?: string | undefined; label: string }
   | { kind: 'login'; instance: SourceInstance; reauthorize: boolean };
 export type SourceActions = ReturnType<typeof useSourceActions>;
-export function useSourceActions({ api, instances, initialPluginId, consumePlugin, showPlugins, open }: {
-  api: Api; instances: SourceInstance[]; initialPluginId: string | null; consumePlugin(): void; showPlugins(): void; open(location: MusicLocation): void;
+export function useSourceActions({ api, viewKey, instances, initialPluginId, consumePlugin, showPlugins, open }: {
+  api: Api; viewKey: string; instances: SourceInstance[]; initialPluginId: string | null; consumePlugin(): void; showPlugins(): void; open(location: MusicLocation): void;
 }) {
   const client = useQueryClient();
   const { modal, message } = App.useApp();
@@ -26,6 +26,9 @@ export function useSourceActions({ api, instances, initialPluginId, consumePlugi
       consumePlugin();
     }
   }, [initialPluginId]);
+  useEffect(() => {
+    if (panel?.kind === 'settings' && panel.viewKey !== viewKey) setPanel(null);
+  }, [viewKey, panel]);
   const close = () => setPanel(null);
   const add = (pluginId?: string) => setPanel({ kind: 'create', ...(pluginId ? { pluginId } : {}) });
   const login = (instance: SourceInstance) => setPanel({ kind: 'login', instance, reauthorize: true });
@@ -37,11 +40,11 @@ export function useSourceActions({ api, instances, initialPluginId, consumePlugi
   const logout = useMutation({ mutationFn: (id: string) => api.logoutInstance(id), onSuccess: async (_value, id) => {
     const instance = instances.find(value => value.id === id);
     if (instance) open(sourceLocation(instance));
-    for (const key of ['authentication', 'authentication-poll', 'roots', 'directory-status', 'refresh-current']) {
-      await client.cancelQueries({ queryKey: [key, id] }); client.removeQueries({ queryKey: [key, id] });
-    }
-    await client.cancelQueries({ queryKey: ['library', 'source', id] });
-    client.removeQueries({ queryKey: ['library', 'source', id] });
+    // Evicting a watched listing here would immediately read the old account again.
+    // Logout advances its epoch. Keep the old keys inert until their observers detach.
+    await Promise.all([['roots', id], ['library', 'source', id], ['refresh-current', id]].map(queryKey => client.cancelQueries({ queryKey })));
+    for (const key of ['authentication', 'authentication-poll', 'directory-status']) client.removeQueries({ queryKey: [key, id] });
+    client.setQueryData(['refresh-current', id], null);
     await client.invalidateQueries({ queryKey: ['instances'] });
     message.success(t("已退出账号"));
   } });
@@ -59,7 +62,7 @@ export function useSourceActions({ api, instances, initialPluginId, consumePlugi
         okButtonProps: { danger: true }, cancelText: t("取消"), onOk: () => remove.mutateAsync(instance.id)
       }) }] : [])
     ];
-    return <Space><Button icon={<SettingOutlined aria-hidden />} onClick={() => setPanel({ kind: 'settings', instance,
+    return <Space><Button icon={<SettingOutlined aria-hidden />} onClick={() => setPanel({ kind: 'settings', viewKey, instance,
       directoryRef: source.directoryRef, label: sourceRoot ? instance.name : location.name })}>{t("设置")}</Button>
       {!!items.length && <Dropdown trigger={['click']} menu={{ items }}><Button icon={<MoreOutlined />} aria-label={t("当前内容的更多操作")} /></Dropdown>}
     </Space>;
