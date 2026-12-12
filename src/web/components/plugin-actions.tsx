@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { PluginInspection, PluginInstallation, SourceInstance } from '../../contracts/management';
 import type { PluginChange } from '../../contracts/plugin-changes';
 import { ApiError, type Api } from '../api';
-import { messageText, pluginName, t } from '../i18n';
+import { currentLanguage, messageText, pluginName, t } from '../i18n';
 
 const PluginInstaller = lazy(() => import('./plugin-installer'));
 const operationKey = 'musicfs.pluginChange';
@@ -47,6 +47,7 @@ export function PluginActions({ api, addSource, children }: { api: Api; addSourc
   const change = useQuery({ queryKey: ['plugin-change', operationId], enabled: !!operationId,
     queryFn: ({ signal }) => api.pluginChange(operationId!, signal),
     refetchInterval: query => query.state.error || query.state.data?.status === 'completed' || query.state.data?.status === 'failed' ? false : 1500 });
+  const language = currentLanguage();
 
   function invalidate(pluginId?: string) {
     if (pluginId) void client.invalidateQueries({ queryKey: ['configuration', pluginId] });
@@ -83,7 +84,7 @@ export function PluginActions({ api, addSource, children }: { api: Api; addSourc
         clear(); void invalidate(value?.pluginId);
         return;
       }
-      notification.error({ key: operationKey, title: messageText(change.error), duration: 0,
+      notification.error({ key: operationKey, title: messageText(change.error), duration: 0, closable: false,
         actions: <Button size="small" onClick={() => void change.refetch()}>{t("重试")}</Button> });
       return () => notification.destroy(operationKey);
     }
@@ -103,7 +104,7 @@ export function PluginActions({ api, addSource, children }: { api: Api; addSourc
       if (add) addSource(value.pluginId);
       else message.success(value.kind === 'remove' ? t("插件已移除") : t("插件已安装"));
     });
-  }, [operationId, change.data, change.error, change.errorUpdatedAt]);
+  }, [operationId, change.data?.status, change.error, change.errorUpdatedAt, language]);
 
   async function installed(value: PluginInstallation | PluginChange, adding: boolean) {
     if ('operationId' in value) follow(value, adding);
