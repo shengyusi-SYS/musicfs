@@ -18,6 +18,7 @@
     "test": "bun test",
     "build:sample": "bun run scripts/build-sample.ts",
     "probe:compiled": "bun run scripts/probes/compiled.ts",
+    "probe:ui": "bun run build:web && bun run scripts/probes/ui.ts",
     "probe:worker": "bun run scripts/probes/worker.ts",
     "probe:worker:dav": "bun run scripts/probes/worker-dav.ts",
     "probe:rclone": "bun run scripts/probes/rclone.ts",
@@ -95,6 +96,7 @@
     "fflate": "0.8.3",
     "miniflare": "4.20260730.0",
     "music-metadata": "12.2.3",
+    "playwright-core": "1.61.1",
     "typescript": "6.0.3",
     "vite": "8.3.4"
   },

@@ -19,6 +19,7 @@ bun test
 
 | 要检查的行为 | 命令 | 运行条件 |
 |---|---|---|
+| 音乐库首次接入、拖拽、保存与重载 | `bun run probe:ui` | [安装 Chromium](development.md#验证改动)，临时 SQLite 和本地示例插件 |
 | 单管理员与浏览器会话 | `bun test tests/management-auth.test.ts tests/worker-management-auth.test.ts` | 本地 SQLite、workerd/D1 |
 | 桌面进程强杀后的恢复 | `bun test ./tests/probes/desktop-recovery.ts` | 独立临时后台，约 30 秒；修改进程锁或崩溃恢复时运行 |
 | 插件编译后加载与持久化 | `bun run probe:compiled` | 当前宿主的 Bun 编译环境 |
@@ -69,4 +70,4 @@ bun scripts/probes/player.ts --url-file /tmp/selected-audio-url.txt --output /tm
 
 ### WSL 中的 Playwright 截图
 
-若无头 Chromium 能读到 DOM，但截图和鼠标操作都超时，先在静态页检查 `requestAnimationFrame` 是否触发。若没有帧，用 `env -u DISPLAY node <脚本路径>` 启动同一脚本做对照。只对测试进程移除 `DISPLAY`，保留系统和桌面程序的显示配置。拖拽验收使用 `locator.dragTo()` 或鼠标移动，核对落点、撤销与保存后的目录。
+`probe:ui` 仅在 Linux 的 Chromium 子进程中移除 `DISPLAY`。另写脚本时，若无头 Chromium 能读到 DOM，但截图和鼠标操作都超时，先在静态页检查 `requestAnimationFrame` 是否触发。若没有帧，用 `env -u DISPLAY node <脚本路径>` 启动同一脚本做对照。只对测试进程移除 `DISPLAY`，保留系统和桌面程序的显示配置。拖拽验收使用 `locator.dragTo()` 或鼠标移动，核对落点、撤销与保存后的目录。
