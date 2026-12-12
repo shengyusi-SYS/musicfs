@@ -5,10 +5,10 @@ import { setCustomNativeDragPreview } from '@atlaskit/pragmatic-drag-and-drop/el
 import type { Placement } from '../pages/layout-draft';
 import type { SourceDirectory } from './music-listing';
 
-export type SourceDrag = { type: 'music-source'; instanceId: string; roots: SourceDirectory[] };
+export type SourceDrag = { type: 'music-source'; instanceId: string; roots: SourceDirectory[]; onAdded?: () => void };
 export type LayoutDrag = { type: 'music-layout'; nodeId: string; name: string };
 type MusicDrag = SourceDrag | LayoutDrag;
-export const sourceDrag = (instanceId: string, roots: SourceDirectory[]): SourceDrag => ({ type: 'music-source', instanceId, roots });
+export const sourceDrag = (instanceId: string, roots: SourceDirectory[], onAdded?: () => void): SourceDrag => ({ type: 'music-source', instanceId, roots, ...(onAdded && { onAdded }) });
 const isMusicDrag = (data: Record<string | symbol, unknown>): data is MusicDrag => data.type === 'music-source' || data.type === 'music-layout';
 
 function useMusicDrag<T extends HTMLElement>(data: MusicDrag | undefined) {

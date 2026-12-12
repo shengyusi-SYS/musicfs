@@ -1,13 +1,26 @@
 import { useState, type ReactNode } from 'react';
-import { Splitter } from 'antd';
+import { FolderOutlined, ApiOutlined } from '@ant-design/icons';
+import { Segmented, Splitter } from 'antd';
+import { t } from '../i18n';
+import './music-panes.css';
 
-const widthKey = 'musicfs.library.player-pane.width';
-/** The shell owns source navigation; only the content and optional target split here. */
-export function MusicPanes({ content, layout, open }: { content: ReactNode; layout: ReactNode; open: boolean }) {
-  const [width, setWidth] = useState(() => Number(localStorage.getItem(widthKey)) || 300);
-  return <Splitter className={'music-workspace music-splitter' + (open ? '' : ' music-player-closed')} onResize={sizes => { if (open) setWidth(sizes[1]!); }}
-    onResizeEnd={sizes => { if (open) localStorage.setItem(widthKey, String(sizes[1])); }}>
-    <Splitter.Panel min={open ? 320 : 0}>{content}</Splitter.Panel>
-    <Splitter.Panel size={open ? width : 0} min={open ? 240 : 0} max={open ? '45%' : 0} resizable={open}>{open ? layout : null}</Splitter.Panel>
-  </Splitter>;
+const widthKey = 'musicfs.library.organize.split';
+
+// Keep both panes mounted when a narrow screen shows one at a time.
+export function MusicPanes({ source, player, active, select, destination }: {
+  source: ReactNode; player: ReactNode; active: 'source' | 'player'; select(value: 'source' | 'player'): void; destination: string;
+}) {
+  const [initial] = useState(() => Math.max(38, Math.min(64, Number(localStorage.getItem(widthKey)) || 55)));
+  return <div className={'organize-panes show-' + active}>
+    <Segmented block className="organize-tabs" aria-label={t("整理目录")} options={[
+      { value: 'source', icon: <ApiOutlined />, label: t("音乐来源") }, { value: 'player', icon: <FolderOutlined />, label: destination, title: destination }
+    ]} value={active} onChange={select} />
+    <Splitter className="organize-splitter" lazy onResizeEnd={sizes => {
+      const [left, right] = sizes;
+      if (left && right) localStorage.setItem(widthKey, String(100 * left / (left + right)));
+    }}>
+      <Splitter.Panel min="38%" max="64%" defaultSize={initial + '%'}>{source}</Splitter.Panel>
+      <Splitter.Panel>{player}</Splitter.Panel>
+    </Splitter>
+  </div>;
 }

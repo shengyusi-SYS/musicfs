@@ -1,0 +1,32 @@
+.library-places { display: flex; flex-direction: column; height: 100%; padding-block: 14px 6px; }
+.music-tree-filter.ant-input-affix-wrapper { flex: none; background: #fff; font-size: 13px; }
+.music-tree-filter .anticon { color: var(--muted); }
+.music-tree-scroll { overflow: auto; scrollbar-width: thin; min-height: 0; }
+.music-tree-scroll section { padding-block: 12px 8px; }
+.music-tree-scroll section + section { border-top: 1px solid var(--line); }
+.music-pane-heading { display: flex; align-items: center; gap: 2px; min-height: 32px; margin-bottom: 5px; padding-inline: 6px; }
+.music-pane-heading h2 { font-size: 13px; font-weight: 650; margin: 0 auto 0 0; color: #496265; }
+.music-pane-heading .ant-btn { font-size: 12px; color: var(--accent); }
+.music-tree.ant-tree { background: transparent; font-size: 13px; }
+.music-tree .ant-tree-treenode { padding-bottom: 2px; align-items: center; }
+.music-tree .ant-tree-node-content-wrapper { display: flex; align-items: center; min-width: 0; padding-block: 3px; min-height: 34px; border-radius: 7px; }
+.music-tree .ant-tree-title { flex: 1; min-width: 0; }
+.music-tree-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.music-tree .ant-tree-indent-unit { width: 14px; }
+.music-tree .ant-tree-iconEle { color: var(--accent); margin-right: 3px; }
+.music-tree .ant-tree-node-content-wrapper.ant-tree-node-selected { background: #dcefe9; color: #07695e; font-weight: 600; }
+.music-tree-row { display: flex; align-items: center; min-width: 0; min-height: 28px; gap: 4px; }
+.music-tree-row > .music-tree-name { flex: 1; }
+.music-node-menu { color: var(--muted); }
+.music-tree-row > .music-node-actions { flex: none; }
+.tree-empty { display: block; color: var(--muted); font-size: 12px; padding: 8px; }
+@media (hover: hover) and (min-width: 768px) {
+  .music-tree-row { position: relative; }
+  .music-tree-row > .music-node-actions { position: absolute; right: -3px; opacity: 0; }
+  .music-tree-row:is(:hover,:focus-within) > .music-node-actions { opacity: 1; background: #f5f9f8; }
+  .music-tree .ant-tree-node-selected .music-tree-row > .music-node-actions { background: #dcefe9; }
+}
+@media (max-width: 767.98px) {
+  .music-tree .ant-tree-node-content-wrapper, .music-pane-heading .ant-btn { min-height: 36px; }
+  .music-tree.ant-tree { font-size: 14px; }
+}

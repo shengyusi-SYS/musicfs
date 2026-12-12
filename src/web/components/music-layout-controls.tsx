@@ -1,25 +1,20 @@
 import { t } from '../i18n';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Button, Input, Modal, Radio, TreeSelect, Typography } from 'antd';
-import { CheckOutlined, CloseOutlined, FolderOutlined, FolderAddOutlined } from '@ant-design/icons';
+import { CloseOutlined, FolderOutlined, FolderAddOutlined } from '@ant-design/icons';
 import type { LayoutNode } from '../../contracts/management';
 import { folderOptions } from '../pages/layout-draft';
 
-export function RenameNode({ name, commit, cancel }: { name: string; commit: (name: string) => void; cancel: () => void }) {
-  const [value, setValue] = useState(name); const valid = !!value.trim();
-  const finished = useRef(false);
-  function finish(abort = false) {
-    if (finished.current) return;
-    finished.current = true;
-    if (abort || !valid) cancel(); else commit(value.trim());
-  }
-  return <span className="layout-rename" onClick={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()}>
-    <Input aria-label={t("目录名称")} autoFocus defaultValue={name} maxLength={500} onFocus={event => { event.stopPropagation(); event.target.select(); }} onChange={event => setValue(event.target.value)}
-      onBlur={() => finish()} onKeyDown={event => { if (event.key === 'Enter' && valid) finish(); if (event.key === 'Escape') finish(true); }} />
-    <Button type="text" size="small" icon={<CheckOutlined aria-hidden="true" />} aria-label={t("确认名称")} disabled={!valid} onMouseDown={event => event.preventDefault()} onClick={() => finish()} />
-    <Button type="text" size="small" icon={<CloseOutlined aria-hidden="true" />} aria-label={t("取消改名")} onMouseDown={event => event.preventDefault()} onClick={() => finish(true)} />
-  </span>;
+export function NameFolder({ name, commit, close }: { name?: string; commit(name: string): void; close(): void }) {
+  const [value, setValue] = useState(name ?? '');
+  const submit = () => { if (value.trim()) commit(value.trim()); };
+  return <Modal title={name ? t("重命名") : t("新建文件夹")} open onCancel={close} width={400}
+    okText={name ? t("保存") : t("新建")} cancelText={t("取消")} okButtonProps={{ disabled: !value.trim() }} onOk={submit}>
+    <Input aria-label={t("目录名称")} placeholder={t("目录名称")} autoFocus maxLength={500} value={value} onFocus={event => event.target.select()}
+      onChange={event => setValue(event.target.value)} onPressEnter={event => { if (!event.nativeEvent.isComposing) submit(); }} />
+  </Modal>;
 }
+
 function FolderPicker({ nodes, exclude, value, select }: {
   nodes: LayoutNode[]; exclude?: string; value: string; select(id: string): void;
 }) {

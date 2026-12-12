@@ -1,56 +1,117 @@
-import { t } from '../i18n';
-import { useState } from 'react';
-import { App } from 'antd';
+import { nanoid } from 'nanoid';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import equal from 'fast-deep-equal';
-import type { LayoutNode, SourceInstance } from '../../contracts/management';
+import type { Layout, LayoutNode, SourceInstance } from '../../contracts/management';
 import { ApiError, type Api } from '../api';
-import { appendNodes, locateNode, type LayoutDraft } from '../pages/layout-draft';
+import { appendNodes } from '../pages/layout-draft';
+import { beginBatch, cancelBatch, changed, committed, editLayout, editorFor, travelLayout, type LayoutEditor } from './layout-history';
 
-type Nodes = LayoutNode[] | null;
-export function useLibraryLayout(api: Api, instances: SourceInstance[], draft: LayoutDraft | null, setDraft: (value: LayoutDraft | null) => void) {
-  const client = useQueryClient(); const { message } = App.useApp();
-  const layout = useQuery({ queryKey: ['layout'], queryFn: ({ signal }) => api.layout(signal) });
-  const [history, setHistory] = useState<{ past: Nodes[]; future: Nodes[] }>({ past: [], future: [] });
-  const nodes = draft ? draft.nodes : layout.data?.nodes;
-  const defaults = useQuery({ queryKey: ['library', 'layout-default', instances.map(instance => [instance.id, instance.epoch, instance.name])],
-    queryFn: ({ signal }) => api.defaultLayout(signal), enabled: layout.isSuccess && nodes === null });
-  const displayed = nodes === null ? defaults.data : nodes;
-  const save = useMutation({ mutationFn: (value: LayoutDraft) => api.saveLayout(value.base, value.nodes), onSuccess: async value => {
-    client.setQueryData(['layout'], value); setDraft(null); setHistory({ past: [], future: [] });
-    await client.invalidateQueries({ queryKey: ['library'] }); message.success(t("目录已保存"));
-  }, onError: error => { if (error instanceof ApiError && error.status === 409) void client.invalidateQueries({ queryKey: ['layout'] }); } });
-  const conflicted = !!draft && !!layout.data && draft.base !== layout.data.revision;
-  const disabled = save.isPending || !displayed || conflicted;
-  function apply(next: Nodes) {
-    if (!layout.data) return;
-    setDraft(equal(next, layout.data.nodes) ? null : { base: draft?.base ?? layout.data.revision, nodes: next }); save.reset();
+type Write = { snapshot: LayoutEditor; intent: 'auto' | 'begin' | 'finish' };
+const layoutKey = ['layout'];
+const empty: LayoutNode[] = [];
+
+export function useLibraryLayout(api: Api, instances: SourceInstance[] | undefined, active: boolean) {
+  const client = useQueryClient();
+  const layout = useQuery({ queryKey: layoutKey, enabled: active && !!instances?.length, queryFn: ({ signal }) => api.layout(signal) });
+  const [local, setLocal] = useState<LayoutEditor | null>(null);
+  const [saved, setSaved] = useState(0);
+  const writing = useRef(false);
+  const mutation = useMutation({
+    onMutate: () => client.cancelQueries({ queryKey: layoutKey }),
+    mutationFn: async ({ snapshot }: Write) => {
+      const value = await api.saveLayout(snapshot.base.revision, snapshot.nodes);
+      // A different tab can publish again between the compare-and-set and the response read.
+      if (value.revision !== snapshot.base.revision + 1) throw new ApiError(409, { error: 'conflict' });
+      return value;
+    },
+    onSuccess: (value, { snapshot, intent }) => {
+      client.setQueryData<Layout>(layoutKey, previous => previous && previous.revision > value.revision ? previous : value);
+      setLocal(current => {
+        const next = committed(current ?? snapshot, value);
+        return intent === 'begin' ? beginBatch(next) : next;
+      });
+      setSaved(Date.now());
+      // Only published paths depend on the layout. Keep source and playlist snapshots warm.
+      void client.invalidateQueries({ queryKey: ['library', 'directory'] });
+    },
+    onError: async error => {
+      if (error instanceof ApiError && error.status === 409) await client.invalidateQueries({ queryKey: layoutKey });
+    },
+    onSettled: () => { writing.current = false; }
+  });
+
+  const editor = editorFor(local, layout.data);
+  const dirty = !!editor && changed(editor);
+  const organizing = !!editor?.beforeBatch;
+  const nodes = editor?.nodes;
+  const defaults = useQuery({ queryKey: ['library', 'layout-default', instances?.map(instance => [instance.id, instance.epoch, instance.name])],
+    queryFn: ({ signal }) => api.defaultLayout(signal), enabled: active && nodes === null && !!instances?.length });
+  const displayed = nodes === null ? instances?.length === 0 ? empty : defaults.data : nodes;
+  const conflictResponse = mutation.error instanceof ApiError && mutation.error.status === 409;
+  const conflicted = conflictResponse || !!(editor && layout.data && layout.data.revision > editor.base.revision);
+  const locked = conflicted || mutation.isPending && mutation.variables.intent !== 'auto';
+  const disabled = !displayed || locked;
+
+  const { mutate } = mutation;
+  const submit = useCallback((snapshot: LayoutEditor, intent: Write['intent'], done?: () => void) => {
+    if (writing.current) return;
+    writing.current = true;
+    mutate({ snapshot, intent }, done ? { onSuccess: done } : undefined);
+  }, [mutate]);
+  const pending = dirty && !organizing && !conflicted && !mutation.isPending && !mutation.isError ? editor : null;
+  useEffect(() => {
+    if (!pending) return;
+    const timer = setTimeout(() => submit(pending, 'auto'), 800);
+    return () => clearTimeout(timer);
+  }, [pending, submit]);
+  const unsaved = dirty || mutation.isPending;
+  useEffect(() => {
+    if (!unsaved) return;
+    function warn(event: BeforeUnloadEvent) { event.preventDefault(); }
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [unsaved]);
+
+  function update(next: LayoutEditor) {
+    if (next === editor) return;
+    setLocal(next);
+    if (!mutation.isPending) mutation.reset();
   }
-  function change(next: Nodes) {
-    if (disabled || nodes === undefined || equal(next, nodes)) return;
-    setHistory(previous => ({ past: [...previous.past.slice(-49), nodes], future: [] })); apply(next);
+  function change(next: Layout['nodes']) {
+    if (editor && !disabled) update(editLayout(editor, next));
   }
   function travel(direction: 'undo' | 'redo') {
-    if (save.isPending || conflicted || nodes === undefined) return;
-    const list = direction === 'undo' ? history.past : history.future;
-    if (!list.length) return;
-    setHistory(direction === 'undo' ? { past: history.past.slice(0, -1), future: [...history.future, nodes] }
-      : { past: [...history.past, nodes], future: history.future.slice(0, -1) });
-    apply(list.at(-1)!);
+    if (editor && !locked) update(travelLayout(editor, direction));
   }
-  function discard() { setDraft(null); setHistory({ past: [], future: [] }); save.reset(); }
-  function createFolder(parentId: string | null) {
-    if (disabled || !displayed) return;
-    const parent = parentId ? locateNode(displayed, parentId)?.node : undefined;
-    const names = (parent?.kind === 'group' ? parent.children : displayed).map(node => node.name);
-    let name = t("新建文件夹"); let suffix = 2; while (names.includes(name)) name = t("新建文件夹 ") + suffix++;
-    const node: LayoutNode = { id: crypto.randomUUID(), kind: 'group', name, children: [] };
-    change(appendNodes(displayed, parentId, [node])); return node;
+  function createFolder(parentId: string | null, name: string) {
+    if (disabled || !displayed || !name.trim()) return;
+    const node: LayoutNode = { id: nanoid(), kind: 'group', name: name.trim(), children: [] };
+    change(appendNodes(displayed, parentId, [node]));
+    return node;
   }
-  return { nodes: displayed, automatic: nodes === null, dirty: !!draft, disabled, conflicted, history,
-    error: layout.error ?? (nodes === null ? defaults.error : null), saveError: conflicted ? null : save.error,
-    loading: layout.isPending || nodes === null && defaults.isPending, saving: save.isPending,
-    reload: () => void (nodes === null ? defaults.refetch() : layout.refetch()), change, createFolder, discard,
-    undo: () => travel('undo'), redo: () => travel('redo'), save: (done?: () => void) => { if (draft) save.mutate(draft, done ? { onSuccess: done } : undefined); } };
+  function beginOrganizing() {
+    if (!editor || organizing || disabled || writing.current) return;
+    if (dirty) submit(editor, 'begin');
+    else update(beginBatch(editor));
+  }
+  function cancelOrganizing() {
+    if (editor && !writing.current) update(cancelBatch(editor));
+  }
+  function save(done?: () => void) {
+    if (!editor || conflicted || writing.current) return;
+    if (dirty) submit(editor, 'finish', done);
+    else { cancelOrganizing(); done?.(); }
+  }
+  async function discard() {
+    if (writing.current) return;
+    if (conflictResponse && layout.data?.revision === editor?.base.revision && !(await layout.refetch()).isSuccess) return;
+    setLocal(null); setSaved(0); mutation.reset();
+  }
+
+  return { nodes: displayed, automatic: nodes === null, dirty, disabled, conflicted, history: editor?.history ?? { past: [], future: [] },
+    error: layout.error ?? (nodes === null ? defaults.error : null), saveError: conflicted ? null : mutation.error,
+    loading: layout.isPending || nodes === null && !displayed && defaults.isPending, saving: mutation.isPending, saved,
+    reload: () => void (nodes === null && !layout.error ? defaults.refetch() : layout.refetch()), change, createFolder, discard,
+    undo: () => travel('undo'), redo: () => travel('redo'), save, organizing, beginOrganizing, finishOrganizing: save, cancelOrganizing };
 }
 export type LibraryLayout = ReturnType<typeof useLibraryLayout>;

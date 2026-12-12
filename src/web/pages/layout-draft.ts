@@ -1,7 +1,5 @@
 import type { LayoutNode } from '../../contracts/management';
 
-export type LayoutDraft = { base: number; nodes: LayoutNode[] | null };
-
 export function nodeTrail(nodes: LayoutNode[], id: string): LayoutNode[] | undefined {
   for (const node of nodes) {
     if (node.id === id) return [node];
