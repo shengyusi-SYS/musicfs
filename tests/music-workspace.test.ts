@@ -1,14 +1,52 @@
 import { expect, test } from 'bun:test';
+import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import type { LayoutNode, SourceInstance } from '../src/contracts/management';
-import type { Api } from '../src/web/api';
+import { ApiError, type Api } from '../src/web/api';
 import { currentLayoutLocation, exportedMusic, layoutLocation, sourceLocation, type MusicLocation } from '../src/web/components/music-navigation';
-import { groupListing, listingQuery, sourceDirectory } from '../src/web/components/music-listing';
+import { groupListing, invalidateListings, listingQuery, rootListing, sourceDirectory } from '../src/web/components/music-listing';
 import { editNode, moveToFolder } from '../src/web/pages/layout-draft';
 
 const instance: SourceInstance = { id: 'account', pluginId: 'example', name: '音乐账号', epoch: 1, config: {} };
 const alias: LayoutNode = { id: 'alias', name: '我的歌单', kind: 'source', instanceId: instance.id, sourceId: 'playlists' };
 const original: LayoutNode[] = [{ id: 'folder', kind: 'group', name: '常听', children: [alias] }, { id: 'other', kind: 'group', name: '出门', children: [] }];
 const roots = [{ sourceId: 'playlists', name: '来源中的歌单', directoryRef: 'opaque/root' }];
+
+test('account browsing reuses the root response and preserves distinct IDs even for shared references', () => {
+  const location = sourceLocation(instance);
+  const entries = [...roots, { ...roots[0]!, sourceId: 'special', name: '精选' }];
+  expect(listingQuery({} as Api, location, [instance], original, entries).enabled).toBe(false);
+  expect(rootListing(location, undefined)).toBeUndefined();
+  expect(rootListing(location, [])?.entries).toEqual([]);
+  const child = rootListing(location, entries)!.entries[1]!.location!;
+  expect(child.ancestors.map(parent => parent.name)).toEqual([instance.name]);
+  expect(sourceDirectory(child, entries, original)).toEqual(entries[1]);
+  expect(rootListing(child, entries)).toBeUndefined();
+  expect(listingQuery({} as Api, child, [instance], original, entries).enabled).toBe(true);
+});
+
+test('tree and browser completion retry a joined cold read once and keep unrelated snapshots warm', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+  const view = { instanceId: instance.id, operationId: 'first', scope: { kind: 'directory' as const, directoryRef: 'one' } };
+  const source = (ref: string, id = instance.id) => ['library', 'source', id, instance.epoch, ref];
+  const unaffected = [source('two'), source('one', 'other'), ['roots', instance.id], ['library', 'layout-default']];
+  for (const key of [source('one'), ...unaffected]) client.setQueryData(key, 'published');
+  let reads = 0;
+  const observer = new QueryObserver(client, { queryKey: source('waiting'), initialData: 'previous', queryFn: async () => {
+    if (++reads === 1) throw new ApiError(503, { error: 'refresh_pending', operationId: view.operationId });
+    return 'updated';
+  } });
+  const unsubscribe = observer.subscribe(() => {});
+  try {
+    await observer.refetch();
+    await Promise.all([invalidateListings(client, view), invalidateListings(client, view)]);
+    expect(reads).toBe(2);
+    expect(observer.getCurrentResult().data).toBe('updated');
+    expect(client.getQueryState(source('one'))?.isInvalidated).toBe(true);
+    for (const key of unaffected) expect(client.getQueryState(key)?.isInvalidated).toBe(false);
+    await invalidateListings(client, { ...view, scope: { kind: 'directory' } });
+    expect(client.getQueryState(['library', 'layout-default'])?.isInvalidated).toBe(true);
+  } finally { unsubscribe(); client.clear(); }
+});
 
 test('a nested source directory stays open when its draft alias is moved and renamed', () => {
   const anchor = layoutLocation(original, 'alias');

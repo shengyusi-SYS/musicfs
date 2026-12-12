@@ -1,7 +1,8 @@
 import { t } from '../i18n';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, type QueryClient } from '@tanstack/react-query';
 import type { DirectoryStatus, LayoutNode, SourceInstance } from '../../contracts/management';
-import type { Api } from '../api';
+import type { RefreshView } from '../../contracts/refreshes';
+import { ApiError, type Api } from '../api';
 import { findNode } from '../pages/layout-draft';
 import { exportedLocation, layoutLocation, type MusicEntry, type MusicLocation } from './music-navigation';
 
@@ -12,6 +13,39 @@ type ListingData = { entries: (Omit<MusicEntry, 'location'> & { directoryRef?: s
 export function rootsQuery(api: Api, instance: SourceInstance | undefined) {
   return { queryKey: ['roots', instance?.id, instance?.epoch], queryFn: ({ signal }: { signal: AbortSignal }) => api.roots(instance!.id, signal), enabled: !!instance };
 }
+
+/** The root response already contains the full account listing and the stable source IDs. */
+export function rootListing(location: MusicLocation, roots: SourceRoot[] | undefined): MusicListing | undefined {
+  const target = location.target;
+  if (target.kind !== 'source' || target.directoryRef !== undefined || !roots) return;
+  const ancestors = [...location.ancestors, { name: location.name, target }];
+  return { status: null, entries: roots.map(({ name, sourceId, directoryRef }) => ({
+    name, kind: 'directory', modifiedAt: '',
+    location: { name, ancestors, target: { kind: 'source', instanceId: target.instanceId, directoryRef, sourceId } }
+  })) };
+}
+
+export const pendingRefreshId = (error: Error | null | undefined) => error instanceof ApiError ? error.refreshOperationId : undefined;
+
+export function invalidateListings(client: QueryClient, view: Pick<RefreshView, 'instanceId' | 'scope' | 'operationId'>) {
+  // A cold read can join a different folder's active job. Retry all callers waiting
+  // for this operation, even when their directory is outside the completed scope.
+  return client.invalidateQueries({ predicate: ({ queryKey, state }) =>
+    pendingRefreshId(state.error) === view.operationId || affectedByRefresh(queryKey, view)
+  }, { cancelRefetch: false });
+}
+
+function affectedByRefresh(key: readonly unknown[], { instanceId, scope }: Pick<RefreshView, 'instanceId' | 'scope'>) {
+  const roots = scope.kind === 'instance' || scope.directoryRef === undefined;
+  if (key[0] === 'roots') return roots && key[1] === instanceId;
+  if (key[0] === 'directory-status') return key[1] === instanceId;
+  if (key[0] !== 'library') return false;
+  if (key[1] === 'layout-default') return roots;
+  if (key[1] === 'directory') return true; // Published paths can span multiple sources.
+  return key[1] === 'source' && key[2] === instanceId &&
+    (scope.kind === 'instance' || scope.kind === 'directory' && !!scope.recursive || key[4] === scope.directoryRef);
+}
+
 export function layoutSource(nodes: LayoutNode[], location: MusicLocation) {
   const node = location.target.kind === 'layout' ? findNode(nodes, location.target.nodeId) : undefined;
   return node?.kind === 'source' ? node : undefined;
@@ -38,7 +72,7 @@ export function listingQuery(api: Api, location: MusicLocation, instances: Sourc
   return {
     source,
     queryKey: target.kind === 'export' ? ['library', 'directory', target.path] : ['library', 'source', instanceId, instance?.epoch, directoryRef],
-    enabled: target.kind === 'export' || !!instance && (!alias || !!root),
+    enabled: target.kind === 'export' || !!instance && directoryRef !== undefined && (!alias || !!root),
     queryFn: async ({ signal }: { signal: AbortSignal }): Promise<ListingData> => target.kind === 'export'
       ? api.browseDirectory(target.path, signal) : api.browseSourceDirectory(source!.instanceId, source!.directoryRef, signal),
     select: (value: ListingData): MusicListing => ({ ...value, ...(source ? { source } : {}), entries: value.entries.map(entry => {
@@ -64,12 +98,13 @@ export function useMusicListing(api: Api, location: MusicLocation, instances: So
   const instance = instances.find(instance => instance.id === instanceId);
   const roots = useQuery(rootsQuery(api, instance));
   const query = listingQuery(api, location, instances, nodes, roots.data);
-  const listing = useQuery(query); const group = groupListing(nodes, location);
+  const listing = useQuery(query);
+  const local = rootListing(location, roots.data) ?? groupListing(nodes, location);
   const missing = alias && roots.isSuccess && !roots.data.some(root => root.sourceId === alias.sourceId);
   const error = instanceId && !instance ? new Error(t("此音乐来源已删除")) : roots.error ?? (missing ? new Error(t("此音乐内容已不在来源中")) : listing.error);
-  return { ...listing, data: group ?? listing.data, roots: roots.data,
+  return { data: local ?? listing.data, roots: roots.data,
     source: listing.data?.source ?? query.source,
-    isPending: !group && listing.isPending && !error,
+    isPending: !local && listing.isPending && !error,
     error,
-    refetch: () => alias && !roots.isSuccess ? roots.refetch() : listing.refetch() };
+    refetch: () => roots.isError || !query.enabled ? instance && roots.refetch() : listing.refetch() };
 }

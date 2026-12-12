@@ -7,6 +7,6 @@ export function SourceRootsFeedback({ api, error, reload }: { api: Api; error: E
   return pending ? <PendingRoots key={pending} api={api} operationId={pending} reload={reload} /> : <Failure error={error} retry={reload} />;
 }
 function PendingRoots({ api, operationId, reload }: { api: Api; operationId: string; reload: () => void }) {
-  const refresh = usePersistentRefresh(api, { operationId, onCompleted: reload });
+  const refresh = usePersistentRefresh(api, { operationId });
   return <RefreshProgress operation={refresh} reload={reload} />;
 }

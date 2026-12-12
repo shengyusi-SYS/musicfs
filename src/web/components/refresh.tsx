@@ -3,10 +3,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Progress, Space, Typography } from 'antd';
 import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { RefreshScope, RefreshView } from '../../contracts/refreshes';
-import { ApiError, type Api } from '../api';
+import type { Api } from '../api';
 import { Failure } from './feedback';
+import { invalidateListings } from './music-listing';
 
-export const pendingRefreshId = (error: Error | null | undefined) => error instanceof ApiError ? error.refreshOperationId : undefined;
+export { pendingRefreshId } from './music-listing';
 const active = (value: RefreshView | null | undefined) => value?.status === 'queued' || value?.status === 'running';
 
 function newer(previous: RefreshView | null | undefined, next: RefreshView): RefreshView {
@@ -73,9 +74,12 @@ export function usePersistentRefresh(api: Api, input: {
   useEffect(() => {
     if (!operationId || !running || step.isPending || stepping || step.error || operation.error || cancel.isPending) return;
     const retryDelay = view?.retryAt ? Math.max(0, Date.parse(view.retryAt) - Date.now()) : 0;
-    const timer = setTimeout(() => step.mutate(operationId), Math.max(retryDelay, pacing.current.operationId === operationId ? pacing.current.delay : 150));
+    const timer = setTimeout(() => {
+      // The source and automatic player folders can be waiting for the same operation.
+      if (!client.isMutating({ mutationKey: ['refresh-step', operationId] })) step.mutate(operationId);
+    }, Math.max(retryDelay, pacing.current.operationId === operationId ? pacing.current.delay : 150));
     return () => clearTimeout(timer);
-  }, [operationId, running, step.isPending, step.error, operation.error, stepping, cancel.isPending, view?.updatedAt, view?.retryAt]);
+  }, [client, operationId, running, step.isPending, step.error, operation.error, stepping, cancel.isPending, view?.updatedAt, view?.retryAt]);
   useEffect(() => {
     if (!view) return;
     if (active(view)) { watched.current.add(view.operationId); return; }
@@ -85,13 +89,9 @@ export function usePersistentRefresh(api: Api, input: {
       return;
     }
     if (view.status !== 'completed') return;
-    void Promise.all([
-      client.invalidateQueries({ queryKey: ['roots', view.instanceId] }),
-      client.invalidateQueries({ queryKey: ['library'] }),
-      client.invalidateQueries({ queryKey: ['directory-status', view.instanceId] })
-    ]);
+    void invalidateListings(client, view);
     callback.current?.(view);
-  }, [client, view]);
+  }, [client, view, input.operationId]);
   return {
     view, active: running, preparing: !!operationId && !view, starting: start.isPending, cancelling: cancel.isPending,
     error: start.error ?? step.error ?? cancel.error ?? operation.error ?? current.error,
