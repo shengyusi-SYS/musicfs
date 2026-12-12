@@ -1,13 +1,13 @@
 import { t } from '../i18n';
 import { useEffect, useState } from 'react';
-import type { LayoutNode, SourceInstance } from '../../contracts/management';
+import type { LayoutNode, SourceInstance, TrackSummary } from '../../contracts/management';
 import { nodeTrail } from '../pages/layout-draft';
 
 export type MusicTarget = { kind: 'export'; path: string } | { kind: 'source'; instanceId: string; directoryRef?: string; sourceId?: string }
   | { kind: 'layout'; nodeId: string; directoryRef?: string };
 export type MusicCrumb = { target: MusicTarget; name: string };
 export type MusicLocation = MusicCrumb & { ancestors: MusicCrumb[] };
-export type MusicEntry = { name: string; kind: 'file' | 'directory'; modifiedAt: string; location?: MusicLocation };
+export type MusicEntry = { track?: TrackSummary; name: string; kind: 'file' | 'directory'; modifiedAt: string; location?: MusicLocation };
 export const exportedMusic: MusicLocation = { target: { kind: 'layout', nodeId: '' }, get name() { return t("播放器目录"); }, ancestors: [] };
 export const locationKey = (location: MusicCrumb) => JSON.stringify(location.target);
 export function layoutLocation(nodes: LayoutNode[], id: string): MusicLocation {

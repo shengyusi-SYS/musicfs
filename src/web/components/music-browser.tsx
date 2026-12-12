@@ -3,7 +3,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { LRUCache } from 'lru-cache';
 import type { GetRef } from 'antd';
 import { Alert, Button, Dropdown, Tooltip, Empty, Input, Skeleton, Space, Table, Typography } from 'antd';
-import { FolderAddOutlined, SoundOutlined, AppstoreOutlined, UnorderedListOutlined, SortAscendingOutlined, FolderFilled, HolderOutlined, PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons';
+import { FolderAddOutlined, AppstoreOutlined, UnorderedListOutlined, SortAscendingOutlined, FolderFilled, HolderOutlined, PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import type { LayoutNode, SourceInstance } from '../../contracts/management';
 import type { Api } from '../api';
@@ -13,6 +13,7 @@ import { locationKey, type MusicEntry, type MusicLocation } from './music-naviga
 import { sourceDirectory, useMusicListing, type MusicListing, type SourceDirectory } from './music-listing';
 import { findNode } from '../pages/layout-draft';
 import type { LayoutActions } from './use-layout-actions';
+import { matchesTrack, TrackFormat, TrackHeaders, TrackMode, TrackName } from './track-list';
 import { MusicDragRow, MusicSourceDrag, sourceDrag } from './music-drag';
 
 export type MusicBrowserView = { filter: string; selected: React.Key[]; page: number; scrollTop: number; sort?: string };
@@ -39,16 +40,20 @@ export function MusicBrowser({ api, instances, location, open, actions, login, n
   const reauthorize = instance && configuration.data?.authentication ? () => login(instance) : undefined;
   const [grid, setGrid] = useState(() => localStorage.getItem('musicfs.folder-view') === 'grid');
   const folders = !!listing.data?.entries.length && listing.data.entries.every(entry => entry.kind === 'directory');
+  const [filenames, setFilenames] = useState(() => localStorage.getItem('musicfs.track-view') === 'files');
+  const tracks = listing.data?.entries.some(entry => entry.track);
+  const details = !!tracks && !filenames;
+  const search = tracks ? t("搜索歌名、歌手或专辑") : t("搜索当前目录");
   const language = currentLanguage();
   const entries = useMemo(() => {
     const query = filter.trim().toLocaleLowerCase();
-    const matches = listing.data?.entries.filter(entry => entry.name.toLocaleLowerCase().includes(query)) ?? [];
+    const matches = listing.data?.entries.filter(entry => matchesTrack(entry, query)) ?? [];
     if (view.sort && view.sort !== 'original') {
       const collator = new Intl.Collator(language, { numeric: true, sensitivity: 'base' });
-      matches.sort((a, b) => collator.compare(a.name, b.name) * (view.sort === 'desc' ? -1 : 1));
+      matches.sort((a, b) => collator.compare(details ? a.track?.title ?? a.name : a.name, details ? b.track?.title ?? b.name : b.name) * (view.sort === 'desc' ? -1 : 1));
     }
     return matches;
-  }, [listing.data, filter, language, view.sort]);
+  }, [listing.data, filter, language, view.sort, details]);
   const gridVisible = folders && grid && entries.length > 0;
   const switchLabel = grid ? t("列表视图") : t("网格视图");
   const layoutNode = location.target.kind === 'layout' && location.target.directoryRef === undefined ? findNode(nodes, location.target.nodeId) : undefined;
@@ -63,7 +68,8 @@ export function MusicBrowser({ api, instances, location, open, actions, login, n
   return <section className="music-content" aria-label={t("音乐内容")}>
     <header className="music-content-heading"><div><Typography.Title level={1}><MusicSourceDrag data={currentDirectory && instance && !editingDisabled ? sourceDrag(instance.id, [currentDirectory]) : undefined}>
         {currentDirectory && <HolderOutlined className="music-title-drag-handle" />}{location.target.kind === 'source' && location.target.directoryRef === undefined ? instance?.name ?? location.name : location.name}</MusicSourceDrag></Typography.Title>
-      <div className="music-content-meta">{listing.data ? t('{{count, number}} 项', { count: listing.data.entries.length }) : listing.isPending ? t("正在载入") : ''}
+      <div className="music-content-meta">{listing.data ? tracks && listing.data.entries.every(entry => entry.kind === 'file')
+        ? t('{{count, number}} 首歌曲', { count: listing.data.entries.length }) : t('{{count, number}} 项', { count: listing.data.entries.length }) : listing.isPending ? t("正在载入") : ''}
         {listing.data?.status?.completedAt && t(" · 更新于 {{value0}}", { value0: new Date(listing.data.status.completedAt).toLocaleString(currentLanguage()) })}</div></div>
       <Space wrap>{editableListing && <Button icon={<FolderAddOutlined />} disabled={editingDisabled} onClick={() => layoutActions.createFolder(layoutNode?.kind === 'group' ? layoutNode.id : null)}>{t("新建文件夹")}</Button>}{layoutNode && layoutActions.button(layoutNode)}{currentDirectory && instance && !selectedDirectories.length && <Button icon={<PlusOutlined />} disabled={editingDisabled} onClick={() => add(instance, [currentDirectory])}>{t("添加到…")}</Button>}{source && <>{(listing.data?.status?.pendingFileInfo ?? 0) > 0 && <Button disabled={busy} onClick={() => refresh.start({ kind: 'file-info', directoryRef: source.directoryRef! })}>{t("准备文件")}</Button>}
         <Button icon={<ReloadOutlined />} loading={busy} onClick={() => refresh.start(source.directoryRef === undefined ? { kind: 'instance' } : { kind: 'directory', directoryRef: source.directoryRef })}>{t("更新")}</Button>
@@ -75,9 +81,12 @@ export function MusicBrowser({ api, instances, location, open, actions, login, n
       <RefreshProgress operation={refresh} labels={configuration.data?.statistics} reload={() => refresh.view && refresh.start(refresh.view.scope)} reauthorize={reauthorize} />
       {listing.data?.status?.error && !refresh.active && <Alert className="feedback" type="warning" showIcon title={t("上次更新未完成")} action={<Button size="small" onClick={() => refresh.start({ kind: 'directory', directoryRef: source!.directoryRef! })}>{t("重试")}</Button>} />}
     </div>
-    <div className="music-list-toolbar"><Input prefix={<SearchOutlined />} placeholder={t("搜索当前目录")} aria-label={t("搜索当前目录")} allowClear value={filter} onChange={event => update({ filter: event.target.value, page: 1, scrollTop: 0 })} />
+    <div className="music-list-toolbar"><Input prefix={<SearchOutlined />} placeholder={search} aria-label={search} allowClear value={filter} onChange={event => update({ filter: event.target.value, page: 1, scrollTop: 0 })} />
       {selectedDirectories.length > 0 && instance ? <Space className="selection-actions"><Button type="text" onClick={() => update({ selected: [] })}>{t("取消选择")}</Button><Button type="primary" disabled={editingDisabled} onClick={() => add(instance, selectedDirectories, () => update({ selected: [] }))}>{t('添加 {{count, number}} 项到…', { count: selectedDirectories.length })}</Button></Space> : filter && <Typography.Text type="secondary">{t('{{count, number}} 项', { count: entries.length })}</Typography.Text>}
       <div className="view-tools">
+        {tracks && <TrackMode files={filenames} change={show => {
+          localStorage.setItem('musicfs.track-view', show ? 'files' : 'tracks'); setFilenames(show);
+        }} />}
         <Dropdown trigger={['click']} menu={{ selectable: true, selectedKeys: [view.sort ?? 'original'],
           items: [{ key: 'original', label: t("原始顺序") }, { key: 'asc', label: t("名称升序") }, { key: 'desc', label: t("名称降序") }],
           onClick: ({ key }) => update({ sort: key, page: 1, scrollTop: 0 }) }}>
@@ -98,13 +107,10 @@ export function MusicBrowser({ api, instances, location, open, actions, login, n
       rowKey={entry => entry.location ? locationKey(entry.location) : entry.name} scroll={{ y: '100%' }} pagination={{ current: view.page, onChange: page => update({ page, scrollTop: 0 }), pageSize: 50, hideOnSinglePage: true, showSizeChanger: false, simple: true }}
       locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={filter ? t("没有匹配的名称") : t("此目录为空")}>
       </Empty> }} columns={[
-        { title: gridVisible ? t("全选本页") : t("名称"), key: 'name', render: (_value, entry) => entry.location
+        { title: gridVisible ? t("全选本页") : details ? <TrackHeaders /> : t("名称"), key: 'name', render: (_value, entry) => entry.location
           ? <button className="music-folder-link" onClick={() => open(entry.location!)}><FolderFilled /><span>{entry.name}</span></button>
-          : <span className="music-file-name"><SoundOutlined /><span>{entry.name}</span></span> },
-        ...(!folders ? [{ title: t("格式"), key: 'format', width: 94, render: (_: unknown, entry: MusicEntry) => {
-          const format = entry.kind === 'file' && entry.name.match(/\.([a-z0-9]{1,8})$/i)?.[1];
-          return format ? <span className="file-format">{format.toUpperCase()}</span> : null;
-        } }] : []),
+          : <TrackName entry={entry} details={details} /> },
+        ...(!folders ? [{ title: t("格式"), key: 'format', width: 88, render: (_: unknown, entry: MusicEntry) => <TrackFormat entry={entry} /> }] : []),
         ...(selectingDirectories && instance && !selectedDirectories.length ? [{ title: '', key: 'add', width: 52, render: (_: unknown, entry: MusicEntry) => {
           const root = entryDirectory(entry);
           return root && <Tooltip title={t("添加到播放器目录")}><Button type="text" className="folder-add" aria-label={t('添加「{{name}}」', { name: entry.name })} icon={<PlusOutlined />}

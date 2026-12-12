@@ -195,3 +195,18 @@
 .folder-picker .ant-radio-wrapper:hover { background: var(--canvas); }
 .folder-picker .ant-radio-wrapper-checked { background: var(--tint); color: var(--accent); }
 .folder-picker .anticon { margin-right: 5px; }
+.track-info { display: grid; align-items: center; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.track-info > span, .track-info small { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+.track-name { font-weight: 550; }
+.track-name small { display: none; }
+.track-artist, .track-album { color: var(--muted); }
+.file-format small, .track-name small { font-size: 12px; font-weight: 400; letter-spacing: normal; color: var(--muted); }
+.file-format small { display: block; overflow-wrap: anywhere; }
+.view-tools { align-items: center; }
+.track-mode .ant-segmented-item-selected { color: var(--accent); }
+@container (max-width: 660px) {
+  .track-info { grid-template-columns: minmax(0, 1fr); }
+  .track-artist, .track-album { display: none; }
+  .track-name small { display: block; }
+  .track-mode .ant-segmented-item-label { padding-inline: 7px; font-size: 12px; }
+}

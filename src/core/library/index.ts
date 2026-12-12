@@ -6,7 +6,7 @@ import { createRefreshes } from './refresh';
 import { createRefreshSchedules, type RefreshScheduleStore } from './schedules';
 import { createFileNaming, parseFileNamingPolicy, type NamingStore } from './file-naming';
 import type { FileNamingPreview } from '../../contracts/file-naming';
-import type { SourceDirectoryListing } from '../../contracts/management';
+import type { SourceDirectoryListing, TrackSummary } from '../../contracts/management';
 import { assertInfo } from './file-info';
 import type { RefreshScope, RefreshStore, RefreshView } from './refresh-types';
 import { LibraryError, PendingRefreshError, type Description, type FileDescription, type FileView, type LayoutNode,
@@ -14,6 +14,18 @@ import { LibraryError, PendingRefreshError, type Description, type FileDescripti
 export * from './types';
 export type { RefreshView, RefreshScope, Refreshes } from './refresh-types';
 export { UpdateRuleExistsError } from './schedules';
+
+// Only conventional fields are meaningful across plugins. Keep private refs and naming identities out of the UI.
+function trackSummary(fields: Record<string, string | number | string[]>): { track?: TrackSummary } {
+  if (typeof fields.title !== 'string' || !fields.title.trim()) return {};
+  const artist = Array.isArray(fields.artist) ? fields.artist.join(' / ') : fields.artist;
+  return { track: {
+    title: fields.title,
+    ...(typeof artist === 'string' && artist && { artist }),
+    ...(typeof fields.album === 'string' && fields.album && { album: fields.album }),
+    ...(typeof fields.quality === 'string' && fields.quality && { quality: fields.quality })
+  } };
+}
 
 const epochDate = '1970-01-01T00:00:00.000Z';
 const sameStamp = (a: SourceStamp, b: SourceStamp) => a.id === b.id && a.epoch === b.epoch
@@ -96,7 +108,7 @@ type Target =
   | { kind: 'source'; instanceId: string; sourceId: string; directoryRef?: string }
   | { kind: 'directory'; stamp: SourceStamp; ref: string }
   | { kind: 'file'; stamp: SourceStamp; ref: string; info?: FileInfo; deferredDirectory?: string };
-type Child = { id: string; name: string; target: Target; modifiedAt: string; namingIdentity?: string };
+type Child = { track?: TrackSummary; id: string; name: string; target: Target; modifiedAt: string; namingIdentity?: string };
 type Resolved = { target: Target; name: string; path: string; modifiedAt: string };
 type MetadataGroup = { stamp: SourceStamp; entries: [ViewEntry, Resolved][] };
 
@@ -169,6 +181,7 @@ export function createLibrary(sources: Sources, store: LibraryStore & RefreshSto
   const publishedViews = createPublishedViews<Child>(store, snapshot, (value, key, policy) => {
     const modifiedAt = value.contentModifiedAt ?? value.completedAt;
     return projectPublishedEntries(value, policy).map(entry => ({ id: entry.id, name: entry.name,
+        ...(entry.kind === 'file' && entry.naming ? trackSummary(entry.naming.fields) : {}),
         ...(entry.namingIdentity === undefined ? {} : { namingIdentity: entry.namingIdentity }),
         modifiedAt: entry.kind === 'file' ? entry.info?.modifiedAt ?? modifiedAt : modifiedAt,
         target: entry.kind === 'directory' ? { kind: 'directory', stamp: value.stamp, ref: entry.directoryRef }
@@ -223,9 +236,9 @@ export function createLibrary(sources: Sources, store: LibraryStore & RefreshSto
   // A listed entry keeps its resolved target only while its caller retains that object.
   // Serialized or externally created entries still resolve through the ordinary path boundary.
   const listedEntries = new WeakMap<ViewEntry, Resolved>();
-  async function listResolved(resolved: Resolved, signal: AbortSignal): Promise<ViewEntry[]> {
+  async function listResolved(resolved: Resolved, signal: AbortSignal, includeTrack = false): Promise<ViewEntry[]> {
     return (await children(resolved.target, signal)).entries.map(entry => {
-      const view: ViewEntry = { kind: entry.target.kind === 'file' ? 'file' : 'directory', name: entry.pathName,
+      const view: ViewEntry = { ...(includeTrack && entry.track ? { track: entry.track } : {}), kind: entry.target.kind === 'file' ? 'file' : 'directory', name: entry.pathName,
         path: `${resolved.path === '/' ? '' : resolved.path}/${entry.pathName}`, modifiedAt: entry.modifiedAt };
       listedEntries.set(view, { target: entry.target, name: view.name, path: view.path, modifiedAt: view.modifiedAt });
       return view;
@@ -378,14 +391,15 @@ export function createLibrary(sources: Sources, store: LibraryStore & RefreshSto
     async browseSourceDirectory(instanceId: string, directoryRef: string | undefined, signal: AbortSignal): Promise<SourceDirectoryListing> {
       const stamp = await sources.view(instanceId);
       const view = await publishedViews.get(stamp, directoryRef === undefined ? { kind: 'roots', ref: '' } : { kind: 'directory', ref: directoryRef }, signal);
-      return { entries: view.entries.map(entry => ({ name: entry.name, modifiedAt: entry.modifiedAt,
-        ...(entry.target.kind === 'directory' ? { kind: 'directory' as const, directoryRef: entry.target.ref } : { kind: 'file' as const }) })),
+      return { entries: view.entries.map(entry => ({ modifiedAt: entry.modifiedAt,
+        ...(entry.target.kind === 'directory' ? { name: entry.name, kind: 'directory' as const, directoryRef: entry.target.ref }
+          : { name: entry.pathName, kind: 'file' as const, ...(entry.track && { track: entry.track }) }) })),
         status: directoryRef === undefined ? null : await publishedStatus(stamp, directoryRef) };
     },
     async browseDirectory(path: string, signal: AbortSignal) {
       const resolved = await resolve(path, signal);
       if (resolved.target.kind === 'source') resolved.target = await sourceDirectory(resolved.target, signal);
-      const entries = await listResolved(resolved, signal);
+      const entries = await listResolved(resolved, signal, true);
       const status = resolved.target.kind === 'directory' ? await publishedStatus(resolved.target.stamp, resolved.target.ref) : null;
       return { entries, status, ...(resolved.target.kind === 'directory'
         ? { source: { instanceId: resolved.target.stamp.id, pluginId: resolved.target.stamp.pluginId, directoryRef: resolved.target.ref } } : {}) };

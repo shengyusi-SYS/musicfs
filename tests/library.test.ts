@@ -23,7 +23,8 @@ const filePath = '/实例 & #/来源/音频.wav';
 test('source browsing works outside the export layout and reuses the named snapshot without reading audio', async () => {
   let lists = 0; let stats = 0;
   const source = plugin({ list: async (_ctx, ref) => { lists++; return { ok: true, value: { items: ref === 'root'
-    ? [{ kind: 'directory', entryId: 'nested', name: '嵌套目录', directoryRef: 'opaque-child' }, { kind: 'file', entryId: 'one', name: '音频.wav', fileRef: 'audio' }]
+    ? [{ kind: 'directory', entryId: 'nested', name: '嵌套目录', directoryRef: 'opaque-child' }, { kind: 'file', entryId: 'one', name: '音频.wav', fileRef: 'audio',
+      naming: { identity: 'internal', fields: { title: '合唱', artist: ['甲', '乙'], album: '合集', quality: 'HQ', id: 'internal' } } }]
     : [{ kind: 'file', entryId: 'nested-file', name: '另一首.wav', fileRef: 'nested-audio' }] } }; },
     stat: async () => { stats++; return { ok: true, value: { contentId: 'fixed', size: 8, mediaType: 'audio/wav' } }; } });
   const { library, id } = await setup(source);
@@ -32,6 +33,8 @@ test('source browsing works outside the export layout and reuses the named snaps
   expect((await library.browseSourceDirectory(id, undefined, signal())).entries).toMatchObject([{ kind: 'directory', name: '来源', directoryRef: 'root' }]);
   const listing = await library.browseSourceDirectory(id, 'root', signal());
   expect(listing.entries).toMatchObject([{ kind: 'directory', directoryRef: 'opaque-child' }, { kind: 'file', name: '音频.wav' }]);
+  expect(listing.entries[1]).toEqual({ name: '音频.wav', kind: 'file', modifiedAt: expect.any(String),
+    track: { title: '合唱', artist: '甲 / 乙', album: '合集', quality: 'HQ' } });
   expect(listing.status).not.toBeNull();
   expect(await library.browseSourceDirectory(id, 'root', signal())).toEqual(listing);
   expect(lists).toBe(1); expect(stats).toBe(0);

@@ -12,13 +12,15 @@ export type LayoutNode = { id: string; name: string } & (
   | { kind: 'source'; instanceId: string; sourceId: string; directoryRef?: string | undefined }
 );
 export type Layout = { revision: number; nodes: LayoutNode[] | null };
-export type ViewEntry = { kind: 'file' | 'directory'; path: string; name: string; modifiedAt: string };
+/** Display-only facts already present in the directory snapshot. */
+export type TrackSummary = { title: string; artist?: string; album?: string; quality?: string };
+export type ViewEntry = { track?: TrackSummary; kind: 'file' | 'directory'; path: string; name: string; modifiedAt: string };
 export type ContentSources = Root[];
 export type DirectoryStatus = { completedAt: string; statistics: Record<string, number> | null; error: string | null; pendingFileInfo?: number };
 export type DirectoryListing = { entries: ViewEntry[]; status: DirectoryStatus | null; source?: { instanceId: string; pluginId: string; directoryRef: string } };
 export type SourceDirectoryListing = { entries: ({ name: string; modifiedAt: string } & (
   | { kind: 'directory'; directoryRef: string }
-  | { kind: 'file' }
+  | { kind: 'file'; track?: TrackSummary }
 ))[]; status: DirectoryStatus | null };
 export type Result<T> = { ok: true; value: T } | { ok: false; error: PluginFault };
 export type Connection = { davPath: string; username: string; password: string };

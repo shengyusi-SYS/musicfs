@@ -1,4 +1,12 @@
 {
+  "显示方式": "View",
+  "歌曲": "Tracks",
+  "文件名": "Filenames",
+  "歌名": "Title",
+  "歌手": "Artist",
+  "专辑": "Album",
+  "搜索歌名、歌手或专辑": "Search songs, artists or albums",
+  "{{count, number}} 首歌曲": "{{count, number}} tracks",
   "收起侧栏": "Collapse sidebar",
   "展开侧栏": "Expand sidebar",
   "打开导航": "Open navigation",
