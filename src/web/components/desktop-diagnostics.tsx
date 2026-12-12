@@ -1,4 +1,5 @@
-import { App, Button, Select, Skeleton, Space, Typography } from 'antd';
+import { App, Button, Select, Skeleton, Typography } from 'antd';
+import { DownloadOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { DiagnosticSettings } from '../../contracts/diagnostics';
 import type { Api } from '../api';
@@ -17,21 +18,34 @@ export default function DesktopDiagnostics({ api }: { api: Api }) {
   } });
   const value = query.data;
   const labels = { trace: t('跟踪'), debug: t('详细'), info: t('常规'), warning: t('警告和错误'), error: t('仅错误'), fatal: t('仅致命错误') };
-  return <section className="surface"><div className="section-heading"><Typography.Title level={3}>{t('日志与诊断')}</Typography.Title>
-    <Button onClick={() => download.mutate()} loading={download.isPending}>{t('下载日志')}</Button></div>
+  return <section className="surface">
+    <div className="section-heading">
+      <h2>{t('日志与诊断')}</h2>
+      <Button type="primary" icon={<DownloadOutlined aria-hidden="true" />} onClick={() => download.mutate()} loading={download.isPending}>{t('下载日志')}</Button>
+    </div>
     <Failure error={query.error} retry={() => void query.refetch()} />
-    {query.isPending ? <Skeleton active /> : value && <Space direction="vertical" size="middle" style={{ width: '100%' }}>
-      <Space wrap><label htmlFor="application-log-level">{t('应用日志')}</label><Select id="application-log-level" style={{ minWidth: 160 }} value={value.settings.level}
-        disabled={save.isPending} options={Object.entries(labels).map(([level, label]) => ({ value: level, label }))}
-        onChange={level => save.mutate({ ...value.settings, level })} />
-        {value.nativeAvailable && <><label htmlFor="native-log-level">{t('挂载与缓存日志')}</label><Select id="native-log-level" style={{ minWidth: 160 }} value={value.settings.nativeLevel}
-          disabled={save.isPending} options={[{ value: 'ERROR', label: t('仅错误') }, { value: 'NOTICE', label: t('常规') }, { value: 'INFO', label: t('运行信息') }, { value: 'DEBUG', label: t('详细') }]}
-          onChange={nativeLevel => save.mutate({ ...value.settings, nativeLevel })} /></>}
-      </Space>
-      <Typography.Text type="secondary">{t('复现问题前切到详细，完成后下载日志。设置立即生效，无需重启。')}</Typography.Text>
-      <Typography.Text type="secondary" copyable>{value.directory}</Typography.Text>
+    {query.isPending ? <Skeleton active /> : value && <>
+      <Typography.Paragraph type="secondary">{t('复现问题前切到详细，完成后下载日志。设置立即生效，无需重启。')}</Typography.Paragraph>
+      <div className="diagnostic-levels">
+        <div className="setting-row">
+          <label htmlFor="application-log-level">{t('应用日志')}</label>
+          <Select id="application-log-level" value={value.settings.level} disabled={save.isPending}
+            options={Object.entries(labels).map(([level, label]) => ({ value: level, label }))}
+            onChange={level => save.mutate({ ...value.settings, level })} />
+        </div>
+        {value.nativeAvailable && <div className="setting-row">
+          <label htmlFor="native-log-level">{t('挂载与缓存日志')}</label>
+          <Select id="native-log-level" value={value.settings.nativeLevel} disabled={save.isPending}
+            options={[{ value: 'ERROR', label: t('仅错误') }, { value: 'NOTICE', label: t('常规') }, { value: 'INFO', label: t('运行信息') }, { value: 'DEBUG', label: t('详细') }]}
+            onChange={nativeLevel => save.mutate({ ...value.settings, nativeLevel })} />
+        </div>}
+      </div>
+      <div className="log-location">
+        <span>{t('日志目录')}</span>
+        <Typography.Text copyable>{value.directory}</Typography.Text>
+      </div>
       {!value.fileLogging && <Typography.Text type="warning">{t('文件日志不可用，应用日志正输出到终端。')}</Typography.Text>}
-    </Space>}
+    </>}
     <Failure error={save.error ?? download.error} />
   </section>;
 }

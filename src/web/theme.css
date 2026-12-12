@@ -93,7 +93,6 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 @media (max-width: 480px) { .naming-field-picker { flex-direction: column; gap: 8px; } }
 .access-brand-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 
-.settings-tabs .section-heading:has(> h3:only-child) { display: none; }
 .access-screen { background: radial-gradient(ellipse at top left,#daf2ec,transparent 60%),var(--canvas); }
 .access-panel { box-shadow: 0 20px 70px #1237380c; }
 .ant-btn-primary { box-shadow: none; }

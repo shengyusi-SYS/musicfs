@@ -1,10 +1,52 @@
-.settings-picker.ant-select {
-  width: 100%;
-  margin-bottom: 16px;
+.settings-workspace { container-type: inline-size; }
+.settings-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 18px; }
+.settings-nav button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 40px; padding: 6px 13px; border: 0; border-radius: 8px; background: transparent;
+  color: var(--muted); font: inherit; font-weight: 500; cursor: pointer;
 }
-@media (max-width: 767.98px) {
-  .settings-tabs .account-form .ant-btn-primary { width: 100%; }
-  .settings-tabs .account-form input { font-size: 16px; }
-  .settings-tabs .setting-row { gap: 12px; }
-  .settings-tabs .setting-row .ant-switch { flex-shrink: 0; }
+.settings-nav button .anticon { font-size: 16px; }
+.settings-nav button:hover { background: var(--tint); color: var(--accent); }
+.settings-nav button[aria-current] { background: #d9eee8; color: #046b5d; font-weight: 650; }
+.settings-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.settings-group .surface { min-width: 0; }
+.settings-group h2, .settings-group .section-heading h3.ant-typography {
+  color: var(--ink); font-size: 18px; font-weight: 650; line-height: 1.4; margin: 0;
+}
+.settings-group .section-heading { flex-wrap: wrap; margin-bottom: 18px; gap: 12px; }
+.settings-group .settings-content { padding-top: 0; }
+.settings-group .account-form { margin-top: 22px; }
+.settings-group .setting-row { gap: 14px; }
+.settings-group .setting-row .ant-switch { flex-shrink: 0; }
+.settings-group .setting-row:last-child { padding-bottom: 0; }
+.preference-group h2 { margin-bottom: 8px; }
+.preference-group .dependent { padding-left: 20px; }
+.preference-group label[aria-disabled=true] { color: var(--muted); cursor: default; }
+.diagnostic-levels .ant-select { width: 210px; flex: none; }
+.log-location { display: grid; gap: 5px; padding-top: 16px; margin-top: 16px; border-top: 1px solid var(--line); }
+.log-location > span:first-child { color: var(--muted); font-size: 13px; }
+.log-location .ant-typography { overflow-wrap: anywhere; }
+@container (min-width: 800px) {
+  .settings-workspace .settings-layout { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 24px; align-items: start; }
+  .settings-nav { display: grid; min-width: 174px; }
+  .settings-nav button { justify-content: flex-start; gap: 12px; }
+}
+@container (max-width: 799px) {
+  .settings-nav { gap: 4px; margin-bottom: 12px; }
+  .settings-nav button { font-size: 13px; padding-inline: 10px; }
+  .settings-nav button .anticon { display: none; }
+}
+@container (max-width: 660px) {
+  .settings-group .update-rule-row { flex-direction: column; align-items: stretch; }
+  .settings-group .update-rule-actions { justify-content: flex-start; }
+}
+@container (max-width: 480px) {
+  .settings-nav button { padding-inline: 8px; }
+  .settings-group .surface { padding: 16px; }
+  .settings-group .account-form .ant-btn-primary, .settings-group .settings-content .ant-btn-primary { width: 100%; }
+  .settings-group .account-form input { font-size: 16px; }
+  .diagnostic-levels .setting-row { align-items: stretch; flex-direction: column; gap: 6px; }
+  .diagnostic-levels .ant-select { width: 100%; }
+  .settings-group .section-heading h2, .settings-group .section-heading h3.ant-typography { font-size: 17px; }
+  .settings-group .settings-content .ant-radio-group { display: flex; flex-wrap: wrap; gap: 10px; }
 }
