@@ -48,6 +48,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .ant-drawer-content-wrapper { max-width: 100vw; }
 .section-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px; }
 .section-heading h3.ant-typography { margin: 0; font-size: 19px; font-weight: 600; }
+.connection-tabs .ant-tabs-tab-btn .anticon { margin-inline-end: 6px; }
 .connection-tabs > .ant-tabs-nav { margin-bottom: 24px; }
 .connection-tabs > .ant-tabs-nav .ant-tabs-tab { padding-top: 0; padding-bottom: 16px; }
 .connection-card { max-width: 880px; }

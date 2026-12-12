@@ -66,3 +66,7 @@ bun scripts/probes/player.ts --url-file /tmp/selected-audio-url.txt --output /tm
 
 脚本通过Unix IPC控制真实播放器，在实际输出设备上静音播放，检查解码、时间前进与五次双向seek后的恢复；拒绝仅null输出。它适用于Linux/macOS的验证宿主，不是产品播放器或Windows验收程序。默认不运行于`bun run check`，也不自动下载整个媒体或重复DAV字节矩阵。失败日志留在脚本报出的临时目录，成功清理。实际版本/结果见[客户端记录](https://github.com/shengyusi-SYS/musicfs/blob/b637d4d19da97e3473942be9ad7925b740afd47a/docs/verification/p2-clients.md)。
 
+
+### WSL 中的 Playwright 截图
+
+若无头 Chromium 能读到 DOM，但截图和鼠标操作都超时，先在静态页检查 `requestAnimationFrame` 是否触发。若没有帧，用 `env -u DISPLAY node <脚本路径>` 启动同一脚本做对照。只对测试进程移除 `DISPLAY`，保留系统和桌面程序的显示配置。拖拽验收使用 `locator.dragTo()` 或鼠标移动，核对落点、撤销与保存后的目录。

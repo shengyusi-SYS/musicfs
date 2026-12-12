@@ -58,7 +58,9 @@
 .music-layout-save > span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
 .music-layout-save > .ant-space { display: flex; justify-content: flex-end; }
 .music-mobile-tree .music-tree-pane { padding: 0; background: transparent; }
-.music-mobile-tree .music-pane-heading { justify-content: flex-end; }
+.music-mobile-tree .music-pane-heading { justify-content: flex-end; min-height: 32px; margin-bottom: 8px; }
+.music-mobile-tree .ant-drawer-body { padding: 10px 16px 16px; }
+.music-mobile-tree .music-pane-heading .ant-btn { min-width: 36px; min-height: 36px; }
 .music-mobile-tree .music-pane-heading h2 { display: none; }
 .music-mobile-tree .music-tree.ant-tree { max-height: none; }
 .music-mobile-tree .music-layout-save { padding: 12px 0 0; }
@@ -137,7 +139,12 @@
 .folder-grid .ant-table-row > td:first-child.ant-table-selection-column { padding-left: 12px; }
 .folder-grid .ant-table-row > td:last-child:not(:has(.music-folder-link)) { padding-right: 12px; }
 .folder-grid .ant-table-measure-row, .folder-grid .ant-table-header:not(:has(.ant-checkbox)) { display: none; }
-.folder-grid .ant-table-header:has(.ant-checkbox) { margin-bottom: 12px; }
+.folder-grid .ant-table-header:has(.ant-checkbox) { margin-bottom: 6px; }
+.folder-grid .ant-table-thead > tr > th.ant-table-cell { padding: 3px 0; background: transparent; border: none; }
+.folder-grid .ant-table-thead > tr > th.ant-table-cell::before { display: none; }
+@media (max-width: 991.98px), (hover: none) {
+  .music-title-drag-handle.anticon { display: none; }
+}
 .music-library .welcome-surface { margin: auto; border: none; overflow: auto; }
 .record-art { position: relative; width: 170px; height: 122px; margin: auto; }
 .record-art i, .record-art b { position: absolute; width: 110px; height: 110px; top: 6px; }

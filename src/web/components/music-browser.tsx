@@ -49,6 +49,7 @@ export function MusicBrowser({ api, instances, location, open, actions, login, n
     }
     return matches;
   }, [listing.data, filter, language, view.sort]);
+  const gridVisible = folders && grid && entries.length > 0;
   const switchLabel = grid ? t("列表视图") : t("网格视图");
   const layoutNode = location.target.kind === 'layout' && location.target.directoryRef === undefined ? findNode(nodes, location.target.nodeId) : undefined;
   const editableListing = location.target.kind === 'layout' && (location.target.nodeId === '' || layoutNode?.kind === 'group');
@@ -95,7 +96,7 @@ export function MusicBrowser({ api, instances, location, open, actions, login, n
         }} /></Tooltip>}
       </div>
     </div>
-    {listing.isPending ? <Skeleton className="music-list-loading" active paragraph={{ rows: 6 }} /> : listing.data && <Table<MusicEntry> ref={table} className={'music-file-table' + (folders && grid && entries.length ? ' folder-grid' : '')} size="middle" dataSource={entries} components={{ body: { row: MusicDragRow } }}
+    {listing.isPending ? <Skeleton className="music-list-loading" active paragraph={{ rows: 6 }} /> : listing.data && <Table<MusicEntry> ref={table} className={'music-file-table' + (gridVisible ? ' folder-grid' : '')} size="middle" dataSource={entries} components={{ body: { row: MusicDragRow } }}
       onScroll={event => { currentView.current = { ...currentView.current, scrollTop: event.currentTarget.scrollTop }; views.set(viewKey, currentView.current); }}
       onRow={entry => {
         const root = entryDirectory(entry); const chosen = selectedDirectories.some(item => item.sourceId === root?.sourceId && item.directoryRef === root?.directoryRef) ? selectedDirectories : root ? [root] : [];
@@ -106,7 +107,7 @@ export function MusicBrowser({ api, instances, location, open, actions, login, n
       locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={filter ? t("没有匹配的名称") : t("此目录为空")}>
         {!filter && location.target.kind === 'layout' && <Button onClick={() => layoutActions.createFolder(layoutNode?.kind === 'group' ? layoutNode.id : null)} disabled={editingDisabled}>{t("新建文件夹")}</Button>}
       </Empty> }} columns={[
-        { title: t("名称"), key: 'name', render: (_value, entry) => entry.location
+        { title: gridVisible ? t("全选本页") : t("名称"), key: 'name', render: (_value, entry) => entry.location
           ? <button className="music-folder-link" onClick={() => open(entry.location!)}><FolderFilled /><span>{entry.name}</span></button>
           : <span className="music-file-name"><SoundOutlined /><span>{entry.name}</span></span> },
         ...(!folders ? [{ title: t("格式"), key: 'format', width: 94, render: (_: unknown, entry: MusicEntry) => {
