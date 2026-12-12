@@ -1,12 +1,15 @@
 import type { Api } from '../api';
+import type { SourceInstance } from '../../contracts/management';
 import { Failure } from './feedback';
 import { pendingRefreshId, RefreshProgress, usePersistentRefresh } from './refresh';
 
-export function SourceRootsFeedback({ api, error, reload }: { api: Api; error: Error | null; reload: () => void }) {
+type Props = { api: Api; reload(): void; instances: SourceInstance[]; login(instance: SourceInstance): void };
+export function SourceRootsFeedback({ error, ...props }: Props & { error: Error | null }) {
   const pending = pendingRefreshId(error);
-  return pending ? <PendingRoots key={pending} api={api} operationId={pending} reload={reload} /> : <Failure error={error} retry={reload} />;
+  return pending ? <PendingRoots key={pending} {...props} operationId={pending} /> : <Failure error={error} retry={props.reload} />;
 }
-function PendingRoots({ api, operationId, reload }: { api: Api; operationId: string; reload: () => void }) {
+function PendingRoots({ api, operationId, reload, instances, login }: Props & { operationId: string }) {
   const refresh = usePersistentRefresh(api, { operationId });
-  return <RefreshProgress operation={refresh} reload={reload} />;
+  const instance = instances.find(item => item.id === refresh.view?.instanceId);
+  return <RefreshProgress operation={refresh} reload={reload} reauthorize={instance && (() => login(instance))} />;
 }

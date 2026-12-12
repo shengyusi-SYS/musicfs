@@ -1,11 +1,12 @@
 import { t, messageText } from './i18n';
 import { lazy, Suspense, useState } from 'react';
-import { Alert, Button, Checkbox, Collapse, Dropdown, Form, Input, Layout, Skeleton, Typography } from 'antd';
+import { Alert, App as AntApp, Button, Checkbox, Collapse, Dropdown, Form, Input, Layout, Skeleton, Typography } from 'antd';
 import { MoreOutlined } from '@ant-design/icons';
 import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ErrorBoundary } from 'react-error-boundary';
 import { createApi, type Api } from './api';
 import { Failure } from './components/feedback';
+import { useLibrarySession } from './components/use-library-layout';
 import { useWorkspaceNavigation } from './components/workspace-navigation';
 import { PhoneAccess } from './components/phone-access';
 import { AppFrame, Brand, titles } from './components/app-frame';
@@ -83,31 +84,42 @@ function Workspace({ api, disconnect, logoutError }: { api: Api; disconnect: () 
   const [newPlugin, setNewPlugin] = useState<string | null>(null);
   const [settingsTab, setSettingsTab] = useState('account');
   const [focusDav, setFocusDav] = useState(false);
-  const [dirty, setDirty] = useState(false);
   const [phoneOpen, setPhoneOpen] = useState(() => new URLSearchParams(location.search).get('phone') === '1');
   const [quitFailed, setQuitFailed] = useState(() => new URLSearchParams(location.search).get('quitFailed') === '1');
   function closePhone() {
     setPhoneOpen(false); const url = new URL(location.href); url.searchParams.delete('phone'); history.replaceState(null, '', url);
   }
   const status = useQuery({ queryKey: ['status'], queryFn: ({ signal }) => api.status(signal), staleTime: Infinity });
+  // The save timer stays mounted while other pages suspend the library view.
+  const session = useLibrarySession(api, status.isSuccess && page === 'library' && !stopped);
+  const { layout } = session;
+  const { modal } = AntApp.useApp();
+  function leave(exit: () => void) {
+    if (!layout.dirty) return exit();
+    if (!layout.organizing && !layout.conflicted && !layout.saveError) return layout.save(exit);
+    modal.confirm({ title: t("放弃未保存的目录修改并退出？"), okText: t("放弃并退出"), cancelText: t("继续编辑"),
+      okButtonProps: { danger: true }, onOk: exit, onCancel: () => navigate('library') });
+  }
   const quit = useMutation({ mutationFn: () => api.quitDesktop(), onSuccess: async () => { await client.cancelQueries(); setStopped(true); } });
   if (stopped) return <div className="access-screen"><section className="access-panel"><div className="access-brand"><Brand /></div><Typography.Title level={2}>{t("正在退出 MusicFS")}</Typography.Title>
     <Typography.Paragraph type="secondary">{t("下次使用时，重新运行 MusicFS 即可。")}</Typography.Paragraph></section></div>;
   const addSource = (pluginId: string) => { setNewPlugin(pluginId); navigate('library'); };
   const serviceControl = <Dropdown trigger={['click']} menu={{ items: [
-    { key: 'disconnect', label: t("退出登录"), onClick: disconnect },
+    { key: 'disconnect', label: t("退出登录"), disabled: layout.saving, onClick: () => leave(disconnect) },
     ...(status.data?.host === 'desktop' ? [{ key: 'phone', label: t("手机访问"), onClick: () => setPhoneOpen(true) }] : []),
-    ...(status.data?.host === 'desktop' ? [{ key: 'quit', label: t("退出 MusicFS"), disabled: quit.isPending, onClick: () => quit.mutate() }] : [])
+    ...(status.data?.host === 'desktop' ? [{ key: 'quit', label: t("退出 MusicFS"), disabled: quit.isPending || layout.saving, onClick: () => leave(() => quit.mutate()) }] : [])
   ] }}><Button className="service-menu" type="text" icon={<MoreOutlined aria-hidden="true" />} aria-label={t("服务操作")} /></Dropdown>;
-  return <AppFrame page={page} navigate={next => { if (next === 'connection') setFocusDav(false); navigate(next); }} dirty={dirty} service={serviceControl}
+  return <AppFrame page={page} navigate={next => { if (next === 'connection') setFocusDav(false); navigate(next); }} dirty={layout.dirty || layout.saving} service={serviceControl}
     state={status.isSuccess ? 'success' : status.isError ? 'error' : 'processing'}
     status={status.isSuccess ? (status.data.host === 'desktop' ? t("MusicFS 后台") : t("云端服务")) + ' ' + status.data.version : status.isError ? t("连接失败") : t("正在连接")}>
     <Layout className="main-layout"><main className={'main-content' + (page === 'library' ? ' music-main' : '')}>{page !== 'library' && <header className="page-heading"><Typography.Title level={1}>{titles[page]}</Typography.Title></header>}
+    {page !== 'library' && (layout.saveError || layout.conflicted) && <Alert className="feedback" type="warning" showIcon
+      title={t("播放器目录尚未保存")} action={<Button size="small" onClick={() => navigate('library')}>{t("返回音乐库")}</Button>} />}
     <Failure error={quit.error} /><Failure error={logoutError} />
     {quitFailed && <Alert className="feedback" showIcon closable onClose={() => setQuitFailed(false)} type="warning" title={t("退出未完成，请先关闭正在使用挂载文件的程序，再重试。")} />}
     {status.isError && <Alert showIcon type="error" title={t("无法连接 MusicFS")} description={messageText(status.error)} action={<Button onClick={() => void status.refetch()}>{t("重试")}</Button>} />}
     {status.isPending ? <Skeleton active /> : status.isSuccess && <ErrorBoundary resetKeys={[page]} fallbackRender={() => <Alert type="error" showIcon title={t("页面未能加载")} action={<Button onClick={() => location.reload()}>{t("重新打开")}</Button>} />}><PluginActions api={api} addSource={addSource}><Suspense fallback={<Skeleton active />}>
-      <MusicWorkspace active={page === 'library'} api={api} showPlugins={() => navigate('plugins')} showConnection={() => { setFocusDav(true); navigate('connection'); }} initialPluginId={newPlugin} consumePlugin={() => setNewPlugin(null)} onDirty={setDirty} />
+      {(page === 'library' || session.instances.data) && <MusicWorkspace active={page === 'library'} api={api} showPlugins={() => navigate('plugins')} showConnection={() => { setFocusDav(true); navigate('connection'); }} initialPluginId={newPlugin} consumePlugin={() => setNewPlugin(null)} session={session} />}
       {page === 'plugins' && <Plugins api={api} addSource={addSource} />}
       {page === 'connection' && <Connection api={api} desktop={status.data.host === 'desktop'} focusDav={focusDav} />}
       {page === 'settings' && <Settings api={api} tab={settingsTab} setTab={setSettingsTab} desktop={status.data.host === 'desktop'} />}

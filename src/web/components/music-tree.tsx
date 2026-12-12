@@ -6,7 +6,7 @@ import type { LayoutNode, SourceInstance } from '../../contracts/management';
 import type { Api } from '../api';
 import { t } from '../i18n';
 import { pendingRefreshId, usePersistentRefresh } from './refresh';
-import { exportedMusic, locationKey, sourceLocation, type MusicLocation } from './music-navigation';
+import { childLayoutLocation, exportedMusic, locationKey, sourceLocation, type MusicLocation } from './music-navigation';
 import { listingQuery, layoutSource, rootsQuery, rootListing, sourceDirectory, type SourceRoot } from './music-listing';
 import { locateNode } from '../pages/layout-draft';
 import type { LibraryLayout } from './use-library-layout';
@@ -18,20 +18,27 @@ type Branch = { key: string; title: ReactNode; icon?: ReactNode; location?: Musi
 type TreeState = ReturnType<typeof useTreeState>;
 
 // Keep state outside the portal so collapsing the sidebar or closing the phone drawer preserves it.
-export function useTreeState(selected: MusicLocation, reveal: MusicLocation | null) {
-  const [expanded, setExpanded] = useState<MusicLocation[]>([exportedMusic]);
+export function useTreeState(selected: MusicLocation, reveal: MusicLocation | null, instances: SourceInstance[], nodes: LayoutNode[]) {
+  function generation(item: MusicLocation) {
+    const id = item.target.kind === 'source' ? item.target.instanceId : layoutSource(nodes, item)?.instanceId;
+    return id ? instances.find(instance => instance.id === id)?.epoch : undefined;
+  }
+  const [branches, setBranches] = useState(() => [{ item: exportedMusic, epoch: generation(exportedMusic) }]);
+  // Opaque refs and expanded playlists belong to the account that supplied them.
+  const expanded = branches.filter(branch => branch.epoch === generation(branch.item)).map(branch => branch.item);
   const [filter, setFilter] = useState('');
   function expand(location: MusicLocation) {
     const trail = [...location.ancestors.map((crumb, i) => ({ ...crumb, ancestors: location.ancestors.slice(0, i) })), location];
-    setExpanded(previous => [...new Map([...previous, ...trail].map(value => [locationKey(value), value])).values()]);
+    setBranches(previous => [...new Map([...previous, ...trail.map(item => ({ item, epoch: generation(item) }))]
+      .map(branch => [locationKey(branch.item), branch])).values()]);
   }
   useEffect(() => {
     if (selected.target.kind !== 'export') expand(selected);
-  }, [locationKey(selected), selected.ancestors.map(locationKey).join('|')]);
+  }, [locationKey(selected), selected.ancestors.map(locationKey).join('|'), generation(selected)]);
   useEffect(() => { if (reveal) { setFilter(''); expand(reveal); } }, [reveal]);
   return { expanded, filter, setFilter, expand, toggle(location: MusicLocation, open: boolean) {
     if (open) expand(location);
-    else setExpanded(current => current.filter(item => locationKey(item) !== locationKey(location)));
+    else setBranches(current => current.filter(({ item }) => locationKey(item) !== locationKey(location)));
   } };
 }
 
@@ -60,7 +67,9 @@ function useTreeListings(api: Api, instances: SourceInstance[], nodes: LayoutNod
     const account = rootsFor(item);
     const query = lookups.get(locationKey(item));
     const page = query && results.get(JSON.stringify(query.queryKey));
-    const data = rootListing(item, account?.data) ?? (page?.data && query?.select(page.data));
+    const data = rootListing(item, account?.data) ?? (page?.data && query?.select({
+      ...page.data, entries: page.data.entries.filter(entry => entry.kind === 'directory')
+    }));
     const pending = pendingRefreshId(account?.error ?? page?.error);
     const error = account?.isError || page?.isError || (account?.isSuccess && !data && !page && keys.has(locationKey(item)));
     return { data, pending, loading: account?.isFetching || page?.isFetching, error, retry: () => void (account?.isError || !page ? account : page)?.refetch() };
@@ -106,11 +115,11 @@ export function MusicTree({ api, instances, selected, destination, open, layout,
       icon: value.loading ? <LoadingOutlined /> : item.target.kind === 'source' && item.target.directoryRef === undefined ? <ApiOutlined /> : <FolderOutlined /> };
   }
   function player(node: LayoutNode, parent: MusicLocation): Branch {
-    const item: MusicLocation = { name: node.name, target: { kind: 'layout', nodeId: node.id },
-      ancestors: [...parent.ancestors, { name: parent.name, target: parent.target }] };
+    const item = childLayoutLocation(parent, node);
     const key = locationKey(item);
-    const result = node.kind === 'source' ? { ...remote(item), icon: <LinkOutlined /> }
-      : { key, location: item, icon: <FolderOutlined />, children: node.children.map(child => player(child, item)) };
+    const visible = !!needle || keys.has(key);
+    const result = node.kind === 'source' ? { ...(keys.has(key) ? remote(item) : { key, location: item, isLeaf: false }), icon: <LinkOutlined /> }
+      : { key, location: item, icon: <FolderOutlined />, isLeaf: !node.children.length, children: visible ? node.children.map(child => player(child, item)) : [] };
     const row = <span className="music-tree-row"><span className="music-tree-name" title={node.name}
       onDoubleClick={event => { event.stopPropagation(); if (!layout.disabled) actions.rename(node); }}>{node.name}</span>{actions.button(node)}</span>;
     return { ...result, title: actions.item(node, row, {

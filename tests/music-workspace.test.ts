@@ -3,7 +3,7 @@ import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import type { LayoutNode, SourceInstance } from '../src/contracts/management';
 import { ApiError, type Api } from '../src/web/api';
 import { currentLayoutLocation, exportedMusic, layoutLocation, sourceLocation, type MusicLocation } from '../src/web/components/music-navigation';
-import { groupListing, invalidateListings, listingQuery, rootListing, sourceDirectory } from '../src/web/components/music-listing';
+import { groupListing, invalidateListings, listingQuery, rootListing, sourceDirectory, sourcePerspective } from '../src/web/components/music-listing';
 import { editNode, moveToFolder } from '../src/web/pages/layout-draft';
 
 const instance: SourceInstance = { id: 'account', pluginId: 'example', name: '音乐账号', epoch: 1, config: {} };
@@ -86,6 +86,19 @@ test('raw source and draft aliases share snapshot data while retaining their own
 test('an unresolved layout reference cannot accidentally browse the source account root', () => {
   const query = listingQuery({} as Api, layoutLocation(original, 'alias'), [instance], original, []);
   expect(query.enabled).toBe(false);
+});
+
+test('opening the organizer from a shortcut keeps the original source path separate from the player path', () => {
+  const shortcut = layoutLocation(original, 'alias');
+  const parent = sourcePerspective(instance, shortcut, original, roots);
+  expect(parent.name).toBe('来源中的歌单');
+  expect(parent.ancestors.map(item => item.name)).toEqual(['音乐账号']);
+  const nested: MusicLocation = { name: '通勤', target: { kind: 'layout', nodeId: 'alias', directoryRef: 'opaque/list' },
+    ancestors: [...shortcut.ancestors, shortcut] };
+  const source = sourcePerspective(instance, nested, original, roots);
+  expect(source.ancestors.map(item => item.name)).toEqual(['音乐账号', '来源中的歌单']);
+  expect(source.target).toEqual({ kind: 'source', instanceId: instance.id, sourceId: 'playlists', directoryRef: 'opaque/list' });
+  expect(sourcePerspective(instance, nested, original, [])).toEqual(sourceLocation(instance));
 });
 
 test('individual playlist references share source snapshots and keep the root identity through deep links', async () => {

@@ -4,7 +4,7 @@ import type { DirectoryStatus, LayoutNode, SourceInstance } from '../../contract
 import type { RefreshView } from '../../contracts/refreshes';
 import { ApiError, type Api } from '../api';
 import { findNode } from '../pages/layout-draft';
-import { exportedLocation, layoutLocation, type MusicEntry, type MusicLocation } from './music-navigation';
+import { childLayoutLocation, exportedLocation, sourceLocation, type MusicEntry, type MusicLocation } from './music-navigation';
 
 export type SourceRoot = Awaited<ReturnType<Api['roots']>>[number];
 export type SourceDirectory = SourceRoot & { nested?: true };
@@ -50,6 +50,22 @@ export function layoutSource(nodes: LayoutNode[], location: MusicLocation) {
   const node = location.target.kind === 'layout' ? findNode(nodes, location.target.nodeId) : undefined;
   return node?.kind === 'source' ? node : undefined;
 }
+/** The left organizer pane always navigates the original account, even when opened from a renamed shortcut. */
+export function sourcePerspective(instance: SourceInstance, location: MusicLocation, nodes: LayoutNode[], roots: SourceRoot[] | undefined) {
+  const account = sourceLocation(instance);
+  const alias = layoutSource(nodes, location);
+  const root = roots?.find(item => item.sourceId === alias?.sourceId);
+  if (!alias || !root || location.target.kind !== 'layout') return account;
+  const crumb = (name: string, directoryRef: string) => ({ name,
+    target: { kind: 'source' as const, instanceId: instance.id, sourceId: root.sourceId, directoryRef } });
+  const path = [account, crumb(root.name, root.directoryRef)];
+  if (alias.directoryRef && alias.directoryRef !== root.directoryRef) path.push(crumb(alias.name, alias.directoryRef));
+  for (const entry of [...location.ancestors, location]) {
+    if (entry.target.kind === 'layout' && entry.target.nodeId === alias.id && entry.target.directoryRef)
+      path.push(crumb(entry.name, entry.target.directoryRef));
+  }
+  return { ...path.at(-1)!, ancestors: path.slice(0, -1) };
+}
 /** Root IDs follow the plugin's current root; only a selected child pins an opaque directory ref. */
 export function sourceDirectory(location: MusicLocation, roots: SourceRoot[] | undefined, nodes: LayoutNode[]): SourceDirectory | undefined {
   const target = location.target; if (target.kind === 'export') return;
@@ -90,7 +106,7 @@ export function groupListing(nodes: LayoutNode[], location: MusicLocation): Musi
   if (location.target.kind !== 'layout') return;
   const node = findNode(nodes, location.target.nodeId);
   const children = location.target.nodeId === '' ? nodes : node?.kind === 'group' ? node.children : undefined;
-  return children ? { status: null, entries: children.map(child => ({ name: child.name, kind: 'directory', modifiedAt: '', location: layoutLocation(nodes, child.id) })) } : undefined;
+  return children ? { status: null, entries: children.map(child => ({ name: child.name, kind: 'directory', modifiedAt: '', location: childLayoutLocation(location, child) })) } : undefined;
 }
 export function useMusicListing(api: Api, location: MusicLocation, instances: SourceInstance[], nodes: LayoutNode[]) {
   const alias = layoutSource(nodes, location);

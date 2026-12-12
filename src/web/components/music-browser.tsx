@@ -18,12 +18,11 @@ import { matchesTrack, TrackFormat, TrackHeaders, TrackMode, TrackName } from '.
 import { MusicDragRow, MusicSourceDrag, sourceDrag } from './music-drag';
 
 export type MusicBrowserView = { filter: string; selected: React.Key[]; page: number; scrollTop: number; sort?: string };
-export function MusicBrowser({ api, instances, location, open, actions, nodes, views, layoutActions, add, editingDisabled, destination }: {
-  api: Api; instances: SourceInstance[]; location: MusicLocation; open(location: MusicLocation): void;
+export function MusicBrowser({ api, instances, location, open, actions, nodes, views, viewKey, layoutActions, add, editingDisabled, destination }: {
+  api: Api; instances: SourceInstance[]; location: MusicLocation; viewKey: string; open(location: MusicLocation): void;
   actions: SourceActions; destination?: string; nodes: LayoutNode[]; views: LRUCache<string, MusicBrowserView>; layoutActions: LayoutActions;
   add(instance: SourceInstance, roots: SourceDirectory[], onAdded?: () => void): void; editingDisabled: boolean;
 }) {
-  const viewKey = locationKey(location);
   const [view, setView] = useState<MusicBrowserView>(() => views.get(viewKey) ?? { filter: '', selected: [], page: 1, scrollTop: 0 });
   const currentView = useRef(view); const table = useRef<GetRef<typeof Table>>(null);
   const { filter, selected } = view;
@@ -102,7 +101,7 @@ export function MusicBrowser({ api, instances, location, open, actions, nodes, v
       </>}</Space>
     </header>
     <div className="music-content-feedback"><Failure error={pending ? null : listing.error} retry={() => void listing.refetch()} reauthorize={reauthorize} />
-      <RefreshProgress operation={refresh} labels={configuration.data?.statistics} reload={() => refresh.view && refresh.start(refresh.view.scope)} reauthorize={reauthorize} />
+      <RefreshProgress operation={refresh} labels={configuration.data?.statistics} reload={() => pending ? void listing.refetch() : refresh.view && refresh.start(refresh.view.scope)} reauthorize={reauthorize} />
       {listing.data?.status?.error && !refresh.active && <Alert className="feedback" type="warning" showIcon title={t("上次更新未完成")} action={<Button size="small" onClick={() => refresh.start({ kind: 'directory', directoryRef: source!.directoryRef! })}>{t("重试")}</Button>} />}
     </div>
     <div className="music-list-toolbar"><Input prefix={<SearchOutlined />} placeholder={search} aria-label={search} allowClear value={filter} onChange={event => update({ filter: event.target.value, page: 1, scrollTop: 0 })} />

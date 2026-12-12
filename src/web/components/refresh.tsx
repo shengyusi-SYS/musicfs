@@ -93,7 +93,7 @@ export function usePersistentRefresh(api: Api, input: {
     callback.current?.(view);
   }, [client, view, input.operationId]);
   return {
-    view, active: running, preparing: !!operationId && !view, starting: start.isPending, cancelling: cancel.isPending,
+    view, waitingForListing: !!input.operationId && input.operationId === view?.operationId, active: running, preparing: !!operationId && !view, starting: start.isPending, cancelling: cancel.isPending,
     error: start.error ?? step.error ?? cancel.error ?? operation.error ?? current.error,
     start(scope: RefreshScope) {
       if (!input.instanceId) return;
@@ -114,6 +114,7 @@ export function RefreshProgress({ operation, labels, reload, reauthorize }: {
   reauthorize?: (() => void) | undefined;
 }) {
   const value = operation.view;
+  const interrupted = operation.waitingForListing && (value?.status === 'cancelled' || value?.status === 'superseded');
   const preparingFiles = value?.scope.kind === 'file-info';
   const updatingMetadata = value?.scope.kind === 'metadata';
   const needsAuth = value?.error?.sourceFault?.kind === 'needs_auth' || value?.failures.some(item => item.error.sourceFault?.kind === 'needs_auth');
@@ -136,7 +137,7 @@ export function RefreshProgress({ operation, labels, reload, reauthorize }: {
     : value.status === 'superseded' ? t("准备任务已被较新的操作替代")
     : preparingFiles ? t("文件准备失败，请重试") : t("清单更新失败，已保留上次成功内容");
   return <>
-    {(operation.active || operation.starting || operation.preparing || value?.status === 'failed' || !!value?.failures.length) && <Alert className="feedback" showIcon
+    {(operation.active || operation.starting || operation.preparing || interrupted || value?.status === 'failed' || !!value?.failures.length) && <Alert className="feedback" showIcon
       type={value?.status === 'failed' ? 'error' : value?.failures.length ? 'warning' : value?.status === 'completed' ? 'success' : 'info'}
       title={operation.starting ? t("正在开始更新") : title}
       description={value && <>

@@ -23,19 +23,20 @@ export function LibraryPath({ location, open, instances, sourcePicker }: PathPro
 
 function HistoryControls({ layout }: { layout: LibraryLayout }) {
   const [recent, setRecent] = useState(false);
-  const { history, organizing, saving, dirty, saved, disabled } = layout;
+  const { history, organizing, saving, dirty, saved, locked } = layout;
   useEffect(() => {
     if (!saved) return;
-    setRecent(true);
-    const timer = setTimeout(() => setRecent(false), 3000);
+    const remaining = saved + 3000 - Date.now();
+    setRecent(remaining > 0);
+    const timer = setTimeout(() => setRecent(false), Math.max(0, remaining));
     return () => clearTimeout(timer);
   }, [saved]);
   if (!organizing && !history.past.length && !history.future.length && !saving && !dirty) return null;
   return <div className="library-history">
     <span className="save-state" aria-live="polite">{!organizing && !layout.saveError && !layout.conflicted && (
       saving ? <><LoadingOutlined /> {t("保存中")}</> : dirty ? t("未保存的修改") : recent && <><CheckOutlined /> {t("已保存")}</>)}</span>
-    <Tooltip title={t("撤销")}><Button type="text" icon={<UndoOutlined />} aria-label={t("撤销")} disabled={disabled || !history.past.length} onClick={layout.undo} /></Tooltip>
-    <Tooltip title={t("重做")}><Button type="text" icon={<RedoOutlined />} aria-label={t("重做")} disabled={disabled || !history.future.length} onClick={layout.redo} /></Tooltip>
+    <Tooltip title={t("撤销")}><Button type="text" icon={<UndoOutlined />} aria-label={t("撤销")} disabled={locked || !history.past.length} onClick={layout.undo} /></Tooltip>
+    <Tooltip title={t("重做")}><Button type="text" icon={<RedoOutlined />} aria-label={t("重做")} disabled={locked || !history.future.length} onClick={layout.redo} /></Tooltip>
   </div>;
 }
 

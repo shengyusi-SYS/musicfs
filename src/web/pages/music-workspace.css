@@ -133,3 +133,7 @@
   .track-name small { display: block; }
   .track-mode .ant-segmented-item-label { padding-inline: 7px; font-size: 12px; }
 }
+.source-fallback { overflow: auto; }
+.source-fallback h2 { margin: 0; }
+.source-fallback p { color: var(--muted); margin: 8px 0 16px; }
+.source-fallback .ant-btn { height: auto; min-height: 44px; justify-content: flex-start; white-space: normal; overflow-wrap: anywhere; }

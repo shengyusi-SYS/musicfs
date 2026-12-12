@@ -40,7 +40,8 @@ export function useSourceActions({ api, instances, initialPluginId, consumePlugi
     for (const key of ['authentication', 'authentication-poll', 'roots', 'directory-status', 'refresh-current']) {
       await client.cancelQueries({ queryKey: [key, id] }); client.removeQueries({ queryKey: [key, id] });
     }
-    await client.resetQueries({ queryKey: ['library', 'source', id] });
+    await client.cancelQueries({ queryKey: ['library', 'source', id] });
+    client.removeQueries({ queryKey: ['library', 'source', id] });
     await client.invalidateQueries({ queryKey: ['instances'] });
     message.success(t("已退出账号"));
   } });

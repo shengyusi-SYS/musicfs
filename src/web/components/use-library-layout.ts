@@ -10,7 +10,13 @@ type Write = { snapshot: LayoutEditor; intent: 'auto' | 'begin' | 'finish' };
 const layoutKey = ['layout'];
 const empty: LayoutNode[] = [];
 
-export function useLibraryLayout(api: Api, instances: SourceInstance[] | undefined, active: boolean) {
+export function useLibrarySession(api: Api, active: boolean) {
+  const instances = useQuery({ queryKey: ['instances'], queryFn: ({ signal }) => api.instances(signal), enabled: active });
+  const layout = useLibraryLayout(api, instances.data, active);
+  return { instances, layout };
+}
+
+function useLibraryLayout(api: Api, instances: SourceInstance[] | undefined, active: boolean) {
   const client = useQueryClient();
   const layout = useQuery({ queryKey: layoutKey, enabled: active && !!instances?.length, queryFn: ({ signal }) => api.layout(signal) });
   const [local, setLocal] = useState<LayoutEditor | null>(null);
@@ -108,7 +114,7 @@ export function useLibraryLayout(api: Api, instances: SourceInstance[] | undefin
     setLocal(null); setSaved(0); mutation.reset();
   }
 
-  return { nodes: displayed, automatic: nodes === null, dirty, disabled, conflicted, history: editor?.history ?? { past: [], future: [] },
+  return { nodes: displayed, automatic: nodes === null, dirty, disabled, conflicted, locked, history: editor?.history ?? { past: [], future: [] },
     error: layout.error ?? (nodes === null ? defaults.error : null), saveError: conflicted ? null : mutation.error,
     loading: layout.isPending || nodes === null && !displayed && defaults.isPending, saving: mutation.isPending, saved,
     reload: () => void (nodes === null && !layout.error ? defaults.refetch() : layout.refetch()), change, createFolder, discard,

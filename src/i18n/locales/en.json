@@ -1,4 +1,10 @@
 {
+  "可先浏览各个来源。播放器目录载入后即可整理。": "Browse a source now. You can organize your player folders once they load.",
+  "放弃未保存的目录修改并退出？": "Discard unsaved folder changes and leave?",
+  "放弃并退出": "Discard and leave",
+  "继续编辑": "Keep editing",
+  "播放器目录尚未保存": "Player folders have unsaved changes",
+  "返回音乐库": "Back to library",
   "添加到「{{name}}」": "Add to “{{name}}”",
   "打开": "Open",
   "添加": "Add",

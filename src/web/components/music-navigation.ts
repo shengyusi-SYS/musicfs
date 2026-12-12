@@ -10,11 +10,13 @@ export type MusicLocation = MusicCrumb & { ancestors: MusicCrumb[] };
 export type MusicEntry = { track?: TrackSummary; name: string; kind: 'file' | 'directory'; modifiedAt: string; location?: MusicLocation };
 export const exportedMusic: MusicLocation = { target: { kind: 'layout', nodeId: '' }, get name() { return t("播放器目录"); }, ancestors: [] };
 export const locationKey = (location: MusicCrumb) => JSON.stringify(location.target);
+export function childLayoutLocation(parent: MusicLocation, node: LayoutNode): MusicLocation {
+  return { name: node.name, target: { kind: 'layout', nodeId: node.id },
+    ancestors: [...parent.ancestors, { name: parent.name, target: parent.target }] };
+}
 export function layoutLocation(nodes: LayoutNode[], id: string): MusicLocation {
   const trail = nodeTrail(nodes, id);
-  if (!trail) return exportedMusic;
-  const crumbs: MusicCrumb[] = [exportedMusic, ...trail.map(node => ({ name: node.name, target: { kind: 'layout' as const, nodeId: node.id } }))];
-  return { ...crumbs.at(-1)!, ancestors: crumbs.slice(0, -1) };
+  return trail?.reduce(childLayoutLocation, exportedMusic) ?? exportedMusic;
 }
 export function currentLayoutLocation(nodes: LayoutNode[], location: MusicLocation): MusicLocation {
   if (location.target.kind === 'export' && location.target.path === '/') return exportedMusic;
