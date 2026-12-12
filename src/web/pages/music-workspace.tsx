@@ -2,8 +2,8 @@ import { t } from '../i18n';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { LRUCache } from 'lru-cache';
-import { Alert, App, Button, Drawer, Dropdown, Grid, Skeleton, Space, Tooltip, Typography } from 'antd';
-import { CloseOutlined, LinkOutlined, MoreOutlined, PlusOutlined, RedoOutlined, SettingOutlined, UndoOutlined, MenuOutlined, PartitionOutlined } from '@ant-design/icons';
+import { Alert, App, Breadcrumb, Button, Drawer, Dropdown, Grid, Skeleton, Space, Tooltip, Typography } from 'antd';
+import { ArrowUpOutlined, CustomerServiceOutlined, CloseOutlined, LinkOutlined, MoreOutlined, PlusOutlined, RedoOutlined, SettingOutlined, UndoOutlined, MenuOutlined, PartitionOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { SourceInstance } from '../../contracts/management';
 import type { Api } from '../api';
@@ -43,12 +43,12 @@ export default function MusicWorkspace({ api, sidebar, showPlugins, showConnecti
   const [treePanel, setTreePanel] = useState<'sources' | 'layout'>('sources');
   const [layoutReveal, setLayoutReveal] = useState<MusicLocation | null>(null);
   const layoutActions = useLayoutActions(layout, location, open, () => showTree('layout'));
-  const [adding, setAdding] = useState<{ instance: SourceInstance; roots: SourceDirectory[] } | null>(null);
+  const [adding, setAdding] = useState<{ instance: SourceInstance; roots: SourceDirectory[]; onAdded: (() => void) | undefined } | null>(null);
   const moving = layoutActions.moving ? locateNode(nodes, layoutActions.moving) : undefined;
   const [panel, setPanel] = useState<Panel | null>(() => initialPluginId ? { kind: 'create' } : null);
   const [browserViews] = useState(() => new LRUCache<string, MusicBrowserView>({ max: 40 }));
   const [treeViews] = useState(() => new Map<string, MusicTreeView>());
-  const destination = location.target.kind === 'layout' ? location : treeViews.get('layout')?.location ?? layoutReveal;
+  const destination = location.target.kind === 'layout' ? location : layoutReveal ?? treeViews.get('layout')?.location;
   const selectedNode = destination?.target.kind === 'layout' ? locateNode(nodes, destination.target.nodeId) : undefined;
   const parentId = selectedNode ? selectedNode.node.kind === 'group' ? selectedNode.node.id : selectedNode.parentId : null;
   useEffect(() => { if (initialPluginId) setPanel({ kind: 'create' }); }, [initialPluginId]);
@@ -77,7 +77,7 @@ export default function MusicWorkspace({ api, sidebar, showPlugins, showConnecti
     setTreePanel(section); setTreeOpen(true);
   }
   function toggleOrganizer() { if (screens.lg) setOrganizer(!organizerOpen); else if (treeOpen && treePanel === 'layout') setTreeOpen(false); else showTree('layout'); }
-  function navigate(next: typeof location) { open(next); setTreeOpen(false); closePanel(); }
+  function navigate(next: typeof location) { if (next.target.kind === 'layout') setLayoutReveal(null); open(next); setTreeOpen(false); closePanel(); }
   function login(instance: SourceInstance) { setAuthenticating({ instance, needsReauthorization: true }); }
   function actions(source: { instanceId: string; directoryRef?: string }, authentication: boolean, metadata: { disabled: boolean; run(): void } | null) {
     const instance = instances.data?.find(value => value.id === source.instanceId);
@@ -117,15 +117,29 @@ export default function MusicWorkspace({ api, sidebar, showPlugins, showConnecti
     const contents = <MusicTree key={section + ':' + instances.data?.map(instance => `${instance.id}:${instance.epoch}`).join('|')} api={api} instances={instances.data ?? []} selected={location} open={navigate}
       layout={layout} actions={layoutActions} section={section} views={treeViews} add={copyToLayout} reveal={layoutReveal}
       options={section === 'layout' ? layoutOptions : <Button size="small" type="text" icon={<PlusOutlined />} onClick={add}>{t("添加来源")}</Button>} />;
-    return section === 'layout' ? <div className="music-player-pane">{contents}{saveControls}</div> : contents;
+    if (section === 'layout') return <div className="music-player-pane">{contents}{!screens.lg && saveControls}</div>;
+    return <div className="library-places">
+      <Button className="player-home" type="text" aria-current={location.target.kind === 'layout' ? 'page' : undefined}
+        icon={<CustomerServiceOutlined />} onClick={() => navigate(exportedMusic)}>{t("播放器目录")}</Button>
+      {contents}
+    </div>;
   }
   const selectedSourceId = location.target.kind === 'source' ? location.target.instanceId : layoutSource(nodes, location)?.instanceId;
   const selectedSource = instances.data?.find(instance => instance.id === selectedSourceId);
   const missingPlugin = selectedSource && plugins.isSuccess && !plugins.data.some(plugin => plugin.manifest.id === selectedSource.pluginId && plugin.status === 'active');
-  return <div className="music-library">{sidebar && screens.md && !!instances.data?.length && createPortal(tree('sources'), sidebar)}{!!instances.data?.length && <div className="music-workspace-toolbar"><Space><Typography.Title level={1}>{t("音乐库")}</Typography.Title>
+  const parents = location.ancestors;
+  function goUp(index: number) { navigate({ ...parents[index]!, ancestors: parents.slice(0, index) }); }
+  const path = parents.map((crumb, index) => {
+    const target = crumb.target;
+    const label = target.kind === 'source' && !target.directoryRef ? instances.data?.find(item => item.id === target.instanceId)?.name ?? crumb.name : crumb.name;
+    return { title: <button className="text-button" onClick={() => goUp(index)}>{label}</button> };
+  });
+  return <div className="music-library">{sidebar && screens.md && !!instances.data?.length && createPortal(tree('sources'), sidebar)}{!!instances.data?.length && <div className="music-workspace-toolbar"><div className="library-path">
     <Button className="music-sources-toggle" icon={<MenuOutlined />} onClick={() => showTree('sources')}>{t("来源")}</Button>
-  </Space><Space className="music-toolbar-actions"><Button className="music-layout-toggle" type={organizerOpen && screens.lg ? 'default' : 'text'} icon={<PartitionOutlined />} aria-expanded={screens.lg ? organizerOpen : treeOpen && treePanel === 'layout'} onClick={toggleOrganizer}>{t("整理目录")}{draft && <span className="unsaved-dot" />}</Button>
-    <Button type="primary" icon={<LinkOutlined />} loading={layout.saving} disabled={layout.conflicted} onClick={() => draft ? layout.save(showConnection) : showConnection()}>{draft ? t("保存并连接") : t("连接播放器")}</Button></Space></div>}
+    {parents.length > 0 && <Button type="text" title={t("返回上级")} aria-label={t("返回上级")} icon={<ArrowUpOutlined />} onClick={() => goUp(parents.length - 1)} />}
+    {path.length ? <Breadcrumb items={path} /> : <span className="library-context">{location.target.kind === 'source' ? t("音乐来源") : t("音乐库")}</span>}
+  </div><Space className="music-toolbar-actions"><Button className="music-layout-toggle" type={organizerOpen && screens.lg ? 'default' : 'text'} icon={<PartitionOutlined />} aria-expanded={screens.lg ? organizerOpen : treeOpen && treePanel === 'layout'} onClick={toggleOrganizer}>{t("整理目录")}{draft && <span className="unsaved-dot" />}</Button>
+    <Button type={draft ? 'default' : 'primary'} icon={<LinkOutlined />} loading={layout.saving} disabled={layout.conflicted} onClick={() => draft ? layout.save(showConnection) : showConnection()}>{draft ? t("保存并连接") : t("连接播放器")}</Button></Space></div>}
     <Failure error={instances.error} retry={() => void instances.refetch()} /><Failure error={remove.error ?? logout.error ?? layout.saveError} />
     <SourceRootsFeedback api={api} error={layout.error} reload={layout.reload} />
     {layout.conflicted && <Alert className="feedback" type="warning" showIcon title={t("目录已在其他窗口更新")} action={<Button onClick={layout.discard}>{t("载入最新目录")}</Button>} />}
@@ -133,10 +147,11 @@ export default function MusicWorkspace({ api, sidebar, showPlugins, showConnecti
     {instances.isPending ? <Skeleton active /> : instances.isError ? null : !instances.data?.length ? <section className="surface welcome-surface"><div className="record-art" aria-hidden="true"><i/><b/></div><Typography.Title level={2}>{t("把喜欢的音乐放在一起")}</Typography.Title>
       <Typography.Paragraph type="secondary">{t("连接音乐账号，交给你常用的播放器。")}</Typography.Paragraph><Button type="primary" onClick={add}>{t("添加音乐来源")}</Button></section>
       : <MusicPanes open={!!screens.lg && organizerOpen} layout={tree('layout')} content={layout.loading && location.target.kind === 'layout' ? <Skeleton className="music-content" active /> : <MusicBrowser key={locationKey(location)} api={api} instances={instances.data} location={location} open={navigate} actions={actions} login={login}
-          nodes={nodes} views={browserViews} layoutActions={layoutActions} editingDisabled={layout.disabled} add={(instance, roots) => setAdding({ instance, roots })} />} />}
+          nodes={nodes} views={browserViews} layoutActions={layoutActions} editingDisabled={layout.disabled} add={(instance, roots, onAdded) => setAdding({ instance, roots, onAdded })} />} />}
+    {(!treeOpen || treePanel !== 'layout') && saveControls}
     <Drawer className="music-mobile-tree" title={treePanel === 'layout' ? t("播放器目录") : t("音乐来源")} open={treeOpen} onClose={() => setTreeOpen(false)} placement={treePanel === 'layout' ? 'right' : 'left'} size={320} destroyOnHidden>{tree(treePanel)}</Drawer>
     {adding && <AddToFolder nodes={nodes} initial={parentId} names={adding.roots.map(root => root.name)} close={() => setAdding(null)} add={(parent, folderName) => {
-      copyToLayout(sourceDrag(adding.instance.id, adding.roots), parent, folderName); setAdding(null);
+      copyToLayout(sourceDrag(adding.instance.id, adding.roots), parent, folderName); adding.onAdded?.(); setAdding(null);
     }} />}
     {moving && <MoveFolder name={moving.node.name} current={moving.parentId} nodes={nodes} exclude={moving.node.id} close={() => layoutActions.setMoving(null)} move={parent => {
       const next = moveToFolder(nodes, moving.node.id, parent); layout.change(next); layoutActions.setMoving(null); setLayoutReveal(layoutLocation(next, parent ?? ''));

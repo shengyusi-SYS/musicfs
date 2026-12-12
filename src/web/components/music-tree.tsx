@@ -40,7 +40,7 @@ export function MusicTree({ api, instances, selected, open, layout, actions, sec
     if (parent) expand({ ...parent, ancestors: location.ancestors.slice(0, -1) });
   }
   useEffect(() => { if (relevant) expand(selected); }, [key]);
-  useEffect(() => { if (section === 'layout' && reveal) expand(reveal); }, [reveal]);
+  useEffect(() => { if (section === 'layout' && reveal) { setFilter(''); expand(reveal); } }, [reveal]);
   const expandedIds = new Set(expanded.map(locationKey));
   const visibleExpanded = expanded.filter(location => location.ancestors.every(ancestor => expandedIds.has(locationKey(ancestor))));
   const rootInstances = instances.filter(instance => visibleExpanded.some(location => layoutSource(nodes, location)?.instanceId === instance.id || location.target.kind === 'source' && location.target.instanceId === instance.id && location.target.directoryRef === undefined));
@@ -104,7 +104,7 @@ export function MusicTree({ api, instances, selected, open, layout, actions, sec
       <span>{section === 'layout' && <Tooltip title={t("新建文件夹")}><Button type="text" size="small" icon={<FolderAddOutlined />} aria-label={t("新建播放器文件夹")} disabled={layout.disabled} onClick={() => actions.createFolder(parentId)} /></Tooltip>}{options}</span>
     </header>
     <Input className="music-tree-filter" size="small" prefix={<SearchOutlined />} placeholder={t("筛选目录")} aria-label={section === 'layout' ? t("筛选播放器目录") : t("筛选来源目录")} allowClear value={filter} onChange={event => setFilter(event.target.value)} />
-    <Tree<Branch> className="music-tree" aria-label={section === 'layout' ? t("播放器目录树") : t("来源目录树")} showIcon blockNode treeData={tree} selectedKeys={[key]}
+    <Tree<Branch> className="music-tree" aria-label={section === 'layout' ? t("播放器目录树") : t("来源目录树")} showIcon blockNode treeData={tree} selectedKeys={relevant || section === 'layout' ? [key] : []}
       expandedKeys={filter ? [...expandedKeys, ...instances.map(sourceLocation).map(locationKey), ...groupIds(nodes).map(id => locationKey(layoutLocation(nodes, id)))] : expandedKeys} autoExpandParent={false}
       onSelect={(_keys, info) => { if (info.node.location) open(info.node.location); }}
       onExpand={(_keys, info) => {

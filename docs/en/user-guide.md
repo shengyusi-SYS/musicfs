@@ -33,13 +33,13 @@ Source settings change its configuration. The source menu lets you sign in again
 
 ## Browse and arrange
 
-Choose a source or playlist in the left tree; the center shows its contents. Choose **Organize** to arrange the folders your players see. Drag the divider to resize it; small windows use drawers.
+Select a source on the left to browse its playlists. Choose **Player folders** to see your arrangement. Choose **Organize** to arrange the folders your players see. Drag the divider to resize it; small windows use drawers.
 
 The arrow expands a tree node, while the name opens its contents. Search filters the current folder. Returning to a recent folder restores your search, selection, page and scroll position. Browser history and reload retain the current location.
 
-To arrange music:
+Click **+** beside a playlist to choose its destination, or select several to add them together.
 
-- Drag source entries, individual playlists or albums into a player folder. A multi-selection can be added together. **Add to…** also lets you choose or create a destination.
+- Drag source entries, individual playlists or albums into a player folder. **Add to…** also lets you choose or create a destination.
 - Create folders from the player-folder header. Rename from the menu or by double-clicking a folder name.
 - Drop in the middle to move inside a folder, or at its upper/lower edge to reorder. The menu offers the same move and reorder actions.
 - Use undo, redo and **Save folders** at the bottom. **Save & connect** saves first, then takes you to the connection page.

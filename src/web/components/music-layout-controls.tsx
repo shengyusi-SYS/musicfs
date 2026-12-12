@@ -1,7 +1,7 @@
 import { t } from '../i18n';
 import { useRef, useState } from 'react';
-import { Button, Input, Modal, TreeSelect, Typography } from 'antd';
-import { CheckOutlined, CloseOutlined, FolderAddOutlined } from '@ant-design/icons';
+import { Button, Input, Modal, Radio, TreeSelect, Typography } from 'antd';
+import { CheckOutlined, CloseOutlined, FolderOutlined, FolderAddOutlined } from '@ant-design/icons';
 import type { LayoutNode } from '../../contracts/management';
 import { folderOptions } from '../pages/layout-draft';
 
@@ -20,11 +20,28 @@ export function RenameNode({ name, commit, cancel }: { name: string; commit: (na
     <Button type="text" size="small" icon={<CloseOutlined aria-hidden="true" />} aria-label={t("取消改名")} onMouseDown={event => event.preventDefault()} onClick={() => finish(true)} />
   </span>;
 }
+function FolderPicker({ nodes, exclude, value, select }: {
+  nodes: LayoutNode[]; exclude?: string; value: string; select(id: string): void;
+}) {
+  const folders = folderOptions(nodes, exclude);
+  const root = { value: '', title: t("全部音乐"), children: folders };
+  function flatten(items: typeof folders, level: number): { title: string; value: string; level: number }[] {
+    return items.flatMap(item => [{ title: item.title, value: item.value, level }, ...flatten(item.children ?? [], level + 1)]);
+  }
+  const choices = flatten([root], 0);
+  return <div className="field-block"><span>{t("目标文件夹")}</span>
+    {choices.length <= 8 ? <Radio.Group className="folder-picker" aria-label={t("目标文件夹")} value={value} onChange={event => select(event.target.value)}>
+      {choices.map(item => <Radio key={item.value} value={item.value} style={{ paddingInlineStart: 12 + item.level * 16 }}>
+        <FolderOutlined /> {item.title}
+      </Radio>)}
+    </Radio.Group> : <TreeSelect aria-label={t("目标文件夹")} value={value} onChange={select} treeDefaultExpandAll showSearch treeNodeFilterProp="title" treeData={[root]} />}
+  </div>;
+}
+
 export function MoveFolder({ name, current, nodes, exclude, close, move }: { name: string; current: string | null; nodes: LayoutNode[]; exclude: string; close: () => void; move: (id: string | null) => void }) {
   const [destination, setDestination] = useState(current ?? '');
   return <Modal title={t('移动「{{name}}」', { name })} open onCancel={close} okText={t("移动")} cancelText={t("取消")} okButtonProps={{ disabled: destination === (current ?? '') }} onOk={() => move(destination || null)}>
-    <div className="field-block"><label htmlFor="layout-move-target">{t("目标文件夹")}</label><TreeSelect id="layout-move-target" value={destination} onChange={setDestination} treeDefaultExpandAll showSearch treeNodeFilterProp="title"
-      treeData={[{ value: '', title: t("播放器目录"), children: folderOptions(nodes, exclude) }]} /></div>
+    <FolderPicker nodes={nodes} exclude={exclude} value={destination} select={setDestination} />
   </Modal>;
 }
 
@@ -35,8 +52,7 @@ export function AddToFolder({ nodes, initial, names, close, add }: { nodes: Layo
   function submit() { if (valid) add(destination || null, creating ? folderName.trim() : undefined); }
   return <Modal title={t("添加到播放器目录")} open onCancel={close} okText={t('添加 {{count, number}} 项', { count: names.length })} cancelText={t("取消")} okButtonProps={{ disabled: !valid }} onOk={submit}>
     <Typography.Paragraph ellipsis={{ rows: 2, tooltip: names.join('、') }} type="secondary">{names.join('、')}</Typography.Paragraph>
-    <div className="field-block"><label htmlFor="music-add-target">{t("目标文件夹")}</label><TreeSelect id="music-add-target" value={destination} onChange={setDestination} treeDefaultExpandAll showSearch treeNodeFilterProp="title"
-      treeData={[{ value: '', title: t("全部音乐"), children: folderOptions(nodes) }]} /></div>
+    <FolderPicker nodes={nodes} value={destination} select={setDestination} />
     {creating ? <div className="field-block"><label htmlFor="music-add-folder">{t("新文件夹名称")}</label><div className="music-add-folder">
       <Input id="music-add-folder" autoFocus value={folderName} maxLength={500} onChange={event => setFolderName(event.target.value)} onPressEnter={submit} />
       <Button type="text" aria-label={t("取消新建文件夹")} icon={<CloseOutlined />} onClick={() => setCreating(false)} />
