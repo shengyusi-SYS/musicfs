@@ -54,6 +54,23 @@ Desktop source reads share a per-instance admission queue backed by p-queue. Slo
 
 Each browser remembers its display language. Terminal and tray language belongs to the running machine. i18next/react-i18next, component locale packs and ajv-i18n handle presentation. Plugins may provide display dictionaries; config values, songs, paths and cache identities remain unchanged.
 
+## Management UI
+
+The shell keeps the layout editor alive while the user switches pages. Pages compose the library, source setup, plugin installation and device features. Shared components handle navigation, language and feedback. The layout model is independent of React and HTTP.
+
+```mermaid
+flowchart LR
+  Account["Music source"] --> Snapshot["Published listing"]
+  Snapshot --> View["Shared tree and browser queries"]
+  View --> Daily["Direct edits"]
+  View --> Batch["Organize in two panes"]
+  Daily -->|Autosave| Layout["Revision-checked player layout"]
+  Batch -->|Done| Layout
+  Layout --> Players["WebDAV and mounts"]
+```
+
+The library identifies entries by node ID and resolves original music through an account, a root ID and an optional directory reference. Shortcuts share source data while keeping separate paths. Daily edits are saved after 800 ms of inactivity. A batch has its own undo history and becomes one undoable change when saved. Switching accounts clears selections for the old account. See the [UI design](../architecture/web-ui.md) and [browser walkthrough](development.md#check-changes).
+
 ## Extend or change
 
 For a provider, use the [plugin author guide](plugin-authoring.md) and [public contract](plugin-interface.md). For application changes and releases, use [development](development.md). Management automation uses the [HTTP API](management-api.md).

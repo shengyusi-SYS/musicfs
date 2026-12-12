@@ -23,7 +23,7 @@ MusicFS 复用现成库处理表单、认证、归档、标签和系统集成；
 | Croner | 计算带时区的日历更新时间；持久任务、重试与完成后的下一次安排仍归刷新模块 |
 | Mustache | 将插件提供的资料填入文件名模板；语法成熟，预览和实际导出使用同一渲染结果 |
 | sanitize-filename | 处理文件系统不接受的名称；同名分配和稳定身份仍归 MusicFS |
-| lru-cache | 限制进程内目录索引等缓存；持久音频片段由 rclone VFS 管理 |
+| lru-cache | 限制进程内目录索引和浏览器最近目录的视图状态。持久音频片段由 rclone VFS 管理 |
 | p-queue | 桌面来源读取的有界并发与可取消排队；MusicFS 持有名额到流结束，并决定来源与文件的冷却范围 |
 | rclone | WebDAV 客户端、系统挂载与稀疏读取缓存，复用其成熟文件系统适配能力 |
 | node-taglib-sharp | 可选音频工具中的标签编码；MusicFS 组合标签与原音频区段，保持音频编码不变 |
@@ -37,6 +37,8 @@ MusicFS 复用现成库处理表单、认证、归档、标签和系统集成；
 | React、Vite、Ant Design | 共用管理页面、构建和组件 |
 | TanStack Query | 页面请求、查询复用、状态更新与失效 |
 | Pragmatic Drag and Drop | 音乐库拖拽操作；目录草稿和保存仍由页面状态管理 |
+| nanoid | 为播放器目录生成独立的节点 ID。局域网 HTTP 页面也能通过 `crypto.getRandomValues` 生成 ID |
+| playwright-core | 开发时用 Chromium 验证安装、拖拽和保存。浏览器按需单独安装 |
 | i18next、react-i18next | 中英文文案、插值和浏览器语言偏好 |
 | Hono | 桌面与 Worker 共用的 HTTP 路由 |
 | Better Auth | 单管理员的密码与浏览器会话，接入桌面免手输和扫码入口 |

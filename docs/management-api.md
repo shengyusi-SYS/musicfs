@@ -6,6 +6,8 @@
 
 浏览器管理请求使用 HttpOnly 会话 Cookie；脚本继续使用 `Authorization: Bearer <管理 token>`。通用与桌面管理路由复用同一认证中间件；DAV 使用独立 Basic 读取凭据。管理登录、播放器读取和来源插件授权各有职责，见[管理访问架构](architecture/management-access.md)。
 
+按来源或已发布路径浏览目录时，文件可带 `track: {title, artist?, album?, quality?}`。这些字符串来自已发布清单中的命名字段，多名歌手以 ` / ` 连接。没有歌名时省略 `track`，界面使用文件名。浏览无需打开音频，WebDAV 文件属性保持原样。
+
 | 方法与路径 | 输入与结果 |
 |---|---|
 | `GET /api/access` | 当前 `authenticated/passwordConfigured/username?`；未登录也可查询可用入口 |
@@ -18,6 +20,8 @@
 | `GET /api/status` | 宿主和应用版本 |
 | `GET /api/connection`、`PUT /api/connection` | 受管理认证保护的 DAV 地址路径与读取凭据；PUT 保存 `{username,password}`，宿主未提供时返回404 |
 | `GET /api/plugins` | 安装清单、版本与 active/missing 状态 |
+| `GET /api/plugins/bundled` | 随包插件的 `PluginInspection[]`，含清单、摘要与兼容性。无随包资源时返回空数组 |
+| `POST /api/plugins/bundled` | `{revision}` 指定随包 ZIP 的 SHA-256 摘要。宿主重新核对后走常规安装流程，返回 201 或 202。包已不可用时返回 404 |
 | `POST /api/plugins/inspect` | 正文为预构建ZIP；只读返回插件manifest/revision及当前API/宿主兼容结果，不安装或加载模块 |
 | `POST /api/plugins/inspect-url` | `{url}`，按相同下载限制检查发布包，返回相同兼容预览 |
 | `POST /api/plugins` | 正文为预构建ZIP；桌面首次安装/同结构更新返回201，结构升级返回202持久变更；Worker均返回202 |
@@ -33,9 +37,9 @@
 | `GET /api/instances/:id/authentication` | 当前公开认证 `{operationId,step,error?}`，没有操作时为 null；不返回私有状态或内部来源戳 |
 | `POST /api/instances/:id/authentication` | start；poll/submit 带 operationId 与 challengeId，submit 另带 input；cancel 只带 operationId。成功返回公开结果，过期操作/挑战返回 409 |
 | `GET /api/instances/:id/roots` | 完整分页后的内容源；使用当前有效快照 |
-| `GET /api/instances/:id/directory?directoryRef=...` | 按来源引用浏览 `{entries,status}`；省略引用列出入口，目录项带 `directoryRef`，文件项只有名称与修改时间。共用快照与命名投影，不依赖导出布局，不读取音频属性 |
+| `GET /api/instances/:id/directory?directoryRef=...` | 按来源引用浏览 `{entries,status}`；省略引用列出入口，目录项带 `directoryRef`，文件项含名称、修改时间及可选的 `track`。独立于导出布局 |
 | `GET /api/instances/:id/directory-status?directoryRef=...` | 当前有效目录最近成功的 `{completedAt,statistics,error}`；error为最近失败代码或null，未读取或代际已失效时为null；只读快照，不请求来源 |
-| `GET /api/library/directory?path=...` | 已发布路径的 `{entries,status}`，status为同一目录的DirectoryStatus，虚拟分组/实例容器为null；供目录浏览器显示保留的旧内容，不暴露来源引用 |
+| `GET /api/library/directory?path=...` | 已发布路径的 `{entries,status}`，status为同一目录的DirectoryStatus，虚拟分组/实例容器为null；文件项可含 `track`，不暴露来源引用 |
 | `POST /api/instances/:id/refresh` | `{scope:"instance"}` 刷新实例；`{directoryRef}` 刷新指定目录；`{scope:"file-info",directoryRef}` 准备文件属性；`{scope:"metadata",directoryRef}` 显式重新取得当前目录的音乐资料（须插件声明支持）；兼容 `{}` 仅刷新内容入口。返回202 + RefreshView，替换旧活动操作 |
 | `GET /api/instances/:id/refresh-policy?directoryRef=...` | 指定目录的周期策略；省略directoryRef为实例内容入口 |
 | `PUT /api/instances/:id/refresh-policy?directoryRef=...` | `{intervalMinutes}`：0为手动，否则至少15分钟；只安排到期任务，复用原刷新/旧快照 |

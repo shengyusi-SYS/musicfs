@@ -14,6 +14,10 @@ This page summarizes representative checks. Development checks and specialist pr
 | Cloudflare Worker | Wrangler deployment, login, plugin changes, core upgrades and limited real-source reads | Cloud results used a paid account. Free-plan CPU, large-library resources and the native deploy-button dashboard form remain unverified. |
 | Native Windows WebDAV | Local HTTPS mapping, a 64MiB read and restoration of system settings | Its file-size limit differs from WinFsp mounts; see the [desktop guide](desktop.md). |
 
+## Management UI
+
+The [Playwright walkthrough](development.md#check-changes) uses Chromium with a local desktop service and bundled sample plugin. It checks installation, drag and drop, undo and redo, saving and reloading. A two-source fixture covered selection, shortcut navigation, both languages and narrow screens. Account changes, failed saves and device-specific UI states used simulated responses.
+
 ## Sources and audio metadata
 
 The NetEase and QQ examples have real QR authorization, session persistence and limited content-read evidence. Login channels, content, quality and playback rights belong to the provider. Natural real-account renewal windows remain unverified.

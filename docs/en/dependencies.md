@@ -23,7 +23,7 @@ MusicFS reuses libraries for forms, authentication, archives, tags and system in
 | Croner | Calendar times and time zones; persistent jobs and retries stay in the refresh module |
 | Mustache | One template renderer for filename previews and exported paths |
 | sanitize-filename | Filesystem-safe names; stable identities and collision handling stay in MusicFS |
-| lru-cache | Bounded in-process indexes; rclone VFS owns persistent audio fragments |
+| lru-cache | Bounded indexes and recent folder view state. rclone VFS manages persistent audio fragments |
 | p-queue | Bounded desktop source-read concurrency and cancellable queues; MusicFS retains slots through stream completion and owns source/file cooldown scope |
 | rclone | WebDAV clients, filesystem mounts and sparse read caching |
 | node-taglib-sharp | Tag encoding in the optional audio toolkit; MusicFS combines tags and original audio segments without re-encoding audio |
@@ -37,6 +37,8 @@ A generic cache cannot infer file size, range and content identity. See the [cac
 | React, Vite, Ant Design | Shared management UI, build and components |
 | TanStack Query | Requests, query reuse, updates and invalidation |
 | Pragmatic Drag and Drop | Library drag interactions; the UI owns layout drafts and saving |
+| nanoid | Independent player-folder IDs using `crypto.getRandomValues`, including on LAN pages served over HTTP |
+| playwright-core | Optional Chromium checks for installation, drag and drop, and saving. Install the browser separately when needed |
 | i18next, react-i18next | Translations, interpolation and browser language preferences |
 | Hono | Shared desktop and Worker HTTP routes |
 | Better Auth | One administrator's password and browser sessions, joined by desktop and QR entry |

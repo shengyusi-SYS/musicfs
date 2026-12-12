@@ -18,6 +18,8 @@ The desktop and Worker compose the same management routes. Browsers send their H
 | `GET /api/status` | Host and version |
 | `GET /api/connection`, `PUT /api/connection` | Read or customize DAV `{username,password}`; management-authenticated |
 | `GET /api/plugins` | Installed manifests/revisions and active/missing state |
+| `GET /api/plugins/bundled` | Bundled `PluginInspection[]` with manifests, revisions and compatibility. Hosts without bundled resources return an empty array |
+| `POST /api/plugins/bundled` | `{revision}` selects a bundled ZIP by SHA-256. The host verifies the package and returns a normal installation (201), persistent change (202) or 404 if unavailable |
 | `POST /api/plugins/inspect` | ZIP body → manifest, revision and compatibility, without installing |
 | `POST /api/plugins/inspect-url` | `{url}` → same inspection |
 | `POST /api/plugins` | ZIP body → installation or persistent change |
@@ -52,6 +54,8 @@ Desktop simple installs return 201; structure upgrades return 202. Worker code c
 | `GET /api/layout/default` | Editable automatic layout without saving |
 | `PUT /api/layout` | `{expectedRevision,nodes}` |
 | `GET /api/library?path=…` | Shallow exported file view |
+
+Both directory browsers can include `track: {title, artist?, album?, quality?}` on files. These strings come from published naming fields, with multiple artists joined by ` / `. When the title is missing, the UI falls back to the filename. Browsing does not open audio or change WebDAV properties.
 
 Refresh bodies: `{}` updates roots; `{directoryRef}` updates one directory; `{scope:"instance"}` visits the source; `{scope:"file-info",directoryRef}` prepares file attributes; `{scope:"metadata",directoryRef}` deliberately refreshes metadata when supported.
 
