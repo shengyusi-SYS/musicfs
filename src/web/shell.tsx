@@ -10,6 +10,7 @@ import { useWorkspaceNavigation } from './components/workspace-navigation';
 import type { LayoutDraft } from './pages/layout-draft';
 import { PhoneAccess } from './components/phone-access';
 import { AppFrame, Brand, titles } from './components/app-frame';
+import { PluginActions } from './components/plugin-actions';
 import { LanguageSwitch } from './components/language-switch';
 import type { ManagementAccess, ManagementLogin } from '../contracts/management-auth';
 
@@ -81,8 +82,6 @@ function Workspace({ api, disconnect, logoutError }: { api: Api; disconnect: () 
   const { page, navigate } = useWorkspaceNavigation();
   const [stopped, setStopped] = useState(false);
   const [newPlugin, setNewPlugin] = useState<string | null>(null);
-  const [installRequested, setInstallRequested] = useState(false);
-  const [addAfterInstall, setAddAfterInstall] = useState(false);
   const [settingsTab, setSettingsTab] = useState('account');
   const [focusDav, setFocusDav] = useState(false);
   const [draft, setDraft] = useState<LayoutDraft | null>(null);
@@ -108,12 +107,12 @@ function Workspace({ api, disconnect, logoutError }: { api: Api; disconnect: () 
     <Failure error={quit.error} /><Failure error={logoutError} />
     {quitFailed && <Alert className="feedback" showIcon closable onClose={() => setQuitFailed(false)} type="warning" title={t("退出未完成，请先关闭正在使用挂载文件的程序，再重试。")} />}
     {status.isError && <Alert showIcon type="error" title={t("无法连接 MusicFS")} description={messageText(status.error)} action={<Button onClick={() => void status.refetch()}>{t("重试")}</Button>} />}
-    {status.isPending ? <Skeleton active /> : status.isSuccess && <ErrorBoundary resetKeys={[page]} fallbackRender={() => <Alert type="error" showIcon title={t("页面未能加载")} action={<Button onClick={() => location.reload()}>{t("重新打开")}</Button>} />}><Suspense fallback={<Skeleton active />}>
-      <Activity mode={page === 'library' ? 'visible' : 'hidden'}><MusicWorkspace api={api} showPlugins={continueAdding => { setAddAfterInstall(!!continueAdding); setInstallRequested(true); navigate('plugins'); }} showConnection={() => { setFocusDav(true); navigate('connection'); }} initialPluginId={newPlugin} consumePlugin={() => setNewPlugin(null)} draft={draft} setDraft={setDraft} /></Activity>
-      {page === 'plugins' && <Plugins api={api} addSource={addSource} startInstalling={installRequested} addAfterInstall={addAfterInstall} consumeInstall={() => { setInstallRequested(false); setAddAfterInstall(false); }} />}
+    {status.isPending ? <Skeleton active /> : status.isSuccess && <ErrorBoundary resetKeys={[page]} fallbackRender={() => <Alert type="error" showIcon title={t("页面未能加载")} action={<Button onClick={() => location.reload()}>{t("重新打开")}</Button>} />}><PluginActions api={api} addSource={addSource}><Suspense fallback={<Skeleton active />}>
+      <Activity mode={page === 'library' ? 'visible' : 'hidden'}><MusicWorkspace api={api} showPlugins={() => navigate('plugins')} showConnection={() => { setFocusDav(true); navigate('connection'); }} initialPluginId={newPlugin} consumePlugin={() => setNewPlugin(null)} draft={draft} setDraft={setDraft} /></Activity>
+      {page === 'plugins' && <Plugins api={api} addSource={addSource} />}
       {page === 'connection' && <Connection api={api} desktop={status.data.host === 'desktop'} focusDav={focusDav} />}
       {page === 'settings' && <Settings api={api} tab={settingsTab} setTab={setSettingsTab} desktop={status.data.host === 'desktop'} />}
-    </Suspense></ErrorBoundary>}</main></Layout>
+    </Suspense></PluginActions></ErrorBoundary>}</main></Layout>
     {phoneOpen && status.data?.host === 'desktop' && <PhoneAccess api={api} onClose={closePhone} openSettings={() => { closePhone(); setSettingsTab('network'); navigate('settings'); }} />}
   </AppFrame>;
 }

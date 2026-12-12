@@ -1,0 +1,9 @@
+.plugin-target, .plugin-summary { display: flex; justify-content: space-between; gap: 12px; overflow-wrap: anywhere; padding-block: 8px; }
+.plugin-target > span { color: var(--muted); }
+.plugin-summary + .ant-collapse { margin-bottom: 16px; }
+.plugin-upload .ant-upload-drag-container { overflow-wrap: anywhere; padding-inline: 12px; }
+.plugin-upload .ant-upload-drag-container > * { display: block; }
+.plugin-upload .ant-upload-drag-container > .anticon { color: var(--accent); font-size: 32px; margin: 8px auto; }
+.plugin-upload .ant-upload-drag-container > span:last-child { font-size: 12px; color: var(--muted); margin-block: 8px; }
+.plugin-upload .ant-upload-drag-container > strong { font-weight: 550; }
+.plugin-upload .ant-upload-drag { margin-bottom: 14px; }
