@@ -1,9 +1,10 @@
 import { t } from '../i18n';
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { useSidebar } from '../components/app-frame';
 import { createPortal } from 'react-dom';
 import { LRUCache } from 'lru-cache';
 import { Alert, App, Breadcrumb, Button, Drawer, Dropdown, Grid, Skeleton, Space, Tooltip, Typography } from 'antd';
-import { ArrowUpOutlined, CustomerServiceOutlined, CloseOutlined, LinkOutlined, MoreOutlined, PlusOutlined, RedoOutlined, SettingOutlined, UndoOutlined, MenuOutlined, PartitionOutlined } from '@ant-design/icons';
+import { ArrowUpOutlined, CustomerServiceOutlined, CloseOutlined, LinkOutlined, MoreOutlined, PlusOutlined, RedoOutlined, SettingOutlined, UndoOutlined, PartitionOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { SourceInstance } from '../../contracts/management';
 import type { Api } from '../api';
@@ -26,13 +27,13 @@ import './music-workspace.css';
 
 const Authentication = lazy(() => import('../components/authentication'));
 type Panel = { kind: 'create' } | { kind: 'settings'; instance: SourceInstance; directoryRef?: string | undefined; label: string };
-export default function MusicWorkspace({ api, sidebar, showPlugins, showConnection, initialPluginId, consumePlugin, draft, setDraft }: {
-  sidebar: HTMLElement | null;
+export default function MusicWorkspace({ api, showPlugins, showConnection, initialPluginId, consumePlugin, draft, setDraft }: {
   api: Api; showPlugins(continueAdding?: boolean): void; showConnection(): void; initialPluginId: string | null; consumePlugin(): void;
   draft: LayoutDraft | null; setDraft(draft: LayoutDraft | null): void;
 }) {
   const client = useQueryClient(); const { modal, message } = App.useApp();
   const screens = Grid.useBreakpoint();
+  const { slot: sidebar, close: closeSidebar } = useSidebar();
   const [organizerOpen, setOrganizerOpen] = useState(() => localStorage.getItem('musicfs.library.player-pane.open') === 'true');
   const instances = useQuery({ queryKey: ['instances'], queryFn: ({ signal }) => api.instances(signal) });
   const plugins = useQuery({ queryKey: ['plugins'], queryFn: ({ signal }) => api.plugins(signal) });
@@ -69,7 +70,7 @@ export default function MusicWorkspace({ api, sidebar, showPlugins, showConnecti
     }
     await client.resetQueries({ queryKey: ['library'] }); await client.invalidateQueries({ queryKey: ['instances'] }); message.success(t("已退出账号"));
   } });
-  function add() { setTreeOpen(false); if (plugins.data && !plugins.data.some(plugin => plugin.status === 'active')) showPlugins(true); else setPanel({ kind: 'create' }); }
+  function add() { closeSidebar(); setTreeOpen(false); if (plugins.data && !plugins.data.some(plugin => plugin.status === 'active')) showPlugins(true); else setPanel({ kind: 'create' }); }
   function closePanel() { setPanel(null); consumePlugin(); }
   function setOrganizer(value: boolean) { setOrganizerOpen(value); localStorage.setItem('musicfs.library.player-pane.open', String(value)); }
   function showTree(section: 'sources' | 'layout') {
@@ -77,7 +78,7 @@ export default function MusicWorkspace({ api, sidebar, showPlugins, showConnecti
     setTreePanel(section); setTreeOpen(true);
   }
   function toggleOrganizer() { if (screens.lg) setOrganizer(!organizerOpen); else if (treeOpen && treePanel === 'layout') setTreeOpen(false); else showTree('layout'); }
-  function navigate(next: typeof location) { if (next.target.kind === 'layout') setLayoutReveal(null); open(next); setTreeOpen(false); closePanel(); }
+  function navigate(next: typeof location) { closeSidebar(); if (next.target.kind === 'layout') setLayoutReveal(null); open(next); setTreeOpen(false); closePanel(); }
   function login(instance: SourceInstance) { setAuthenticating({ instance, needsReauthorization: true }); }
   function actions(source: { instanceId: string; directoryRef?: string }, authentication: boolean, metadata: { disabled: boolean; run(): void } | null) {
     const instance = instances.data?.find(value => value.id === source.instanceId);
@@ -134,8 +135,7 @@ export default function MusicWorkspace({ api, sidebar, showPlugins, showConnecti
     const label = target.kind === 'source' && !target.directoryRef ? instances.data?.find(item => item.id === target.instanceId)?.name ?? crumb.name : crumb.name;
     return { title: <button className="text-button" onClick={() => goUp(index)}>{label}</button> };
   });
-  return <div className="music-library">{sidebar && screens.md && !!instances.data?.length && createPortal(tree('sources'), sidebar)}{!!instances.data?.length && <div className="music-workspace-toolbar"><div className="library-path">
-    <Button className="music-sources-toggle" icon={<MenuOutlined />} onClick={() => showTree('sources')}>{t("来源")}</Button>
+  return <div className="music-library">{sidebar && !!instances.data?.length && createPortal(tree('sources'), sidebar)}{!!instances.data?.length && <div className="music-workspace-toolbar"><div className="library-path">
     {parents.length > 0 && <Button type="text" title={t("返回上级")} aria-label={t("返回上级")} icon={<ArrowUpOutlined />} onClick={() => goUp(parents.length - 1)} />}
     {path.length ? <Breadcrumb items={path} /> : <span className="library-context">{location.target.kind === 'source' ? t("音乐来源") : t("音乐库")}</span>}
   </div><Space className="music-toolbar-actions"><Button className="music-layout-toggle" type={organizerOpen && screens.lg ? 'default' : 'text'} icon={<PartitionOutlined />} aria-expanded={screens.lg ? organizerOpen : treeOpen && treePanel === 'layout'} onClick={toggleOrganizer}>{t("整理目录")}{draft && <span className="unsaved-dot" />}</Button>

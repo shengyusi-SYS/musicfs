@@ -1,7 +1,7 @@
 import { t, messageText } from './i18n';
 import { Activity, lazy, Suspense, useState } from 'react';
-import { Alert, Badge, Button, Checkbox, Collapse, Dropdown, Form, Input, Layout, Skeleton, Typography } from 'antd';
-import { CustomerServiceOutlined, AppstoreOutlined, LinkOutlined, MoreOutlined, SettingOutlined } from '@ant-design/icons';
+import { Alert, Button, Checkbox, Collapse, Dropdown, Form, Input, Layout, Skeleton, Typography } from 'antd';
+import { MoreOutlined } from '@ant-design/icons';
 import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ErrorBoundary } from 'react-error-boundary';
 import { createApi, type Api } from './api';
@@ -9,6 +9,7 @@ import { Failure } from './components/feedback';
 import { useWorkspaceNavigation } from './components/workspace-navigation';
 import type { LayoutDraft } from './pages/layout-draft';
 import { PhoneAccess } from './components/phone-access';
+import { AppFrame, Brand, titles } from './components/app-frame';
 import { LanguageSwitch } from './components/language-switch';
 import type { ManagementAccess, ManagementLogin } from '../contracts/management-auth';
 
@@ -16,8 +17,6 @@ const MusicWorkspace = lazy(() => import('./pages/music-workspace'));
 const Plugins = lazy(() => import('./pages/plugins'));
 const Connection = lazy(() => import('./pages/connection'));
 const Settings = lazy(() => import('./pages/settings'));
-const titles = { get library() { return t("音乐库"); }, get connection() { return t("连接与挂载"); }, get plugins() { return t("插件"); }, get settings() { return t("设置"); } };
-
 let entry: Promise<void> | undefined;
 let entryError: Error | null = null;
 function initializeSession(api: Api) {
@@ -37,11 +36,6 @@ function initializeSession(api: Api) {
 export function App() {
   const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false, staleTime: 30_000 } } }));
   return <QueryClientProvider client={client}><ManagementSession /></QueryClientProvider>;
-}
-
-function Brand() {
-  return <><svg aria-hidden="true" viewBox="0 0 36 36" width="34" height="34"><rect width="36" height="36" rx="10" fill="currentColor" />
-    <path d="M8 16v5m5-10v14m5-18v22m5-17v12m5-9v5" stroke="white" strokeWidth="2.6" strokeLinecap="round" /></svg>MusicFS</>;
 }
 
 function ManagementSession() {
@@ -92,7 +86,6 @@ function Workspace({ api, disconnect, logoutError }: { api: Api; disconnect: () 
   const [settingsTab, setSettingsTab] = useState('account');
   const [connectionTab, setConnectionTab] = useState<'mount' | 'dav'>('mount');
   const [draft, setDraft] = useState<LayoutDraft | null>(null);
-  const [librarySidebar, setLibrarySidebar] = useState<HTMLElement | null>(null);
   const [phoneOpen, setPhoneOpen] = useState(() => new URLSearchParams(location.search).get('phone') === '1');
   const [quitFailed, setQuitFailed] = useState(() => new URLSearchParams(location.search).get('quitFailed') === '1');
   function closePhone() {
@@ -108,31 +101,19 @@ function Workspace({ api, disconnect, logoutError }: { api: Api; disconnect: () 
     ...(status.data?.host === 'desktop' ? [{ key: 'phone', label: t("手机访问"), onClick: () => setPhoneOpen(true) }] : []),
     ...(status.data?.host === 'desktop' ? [{ key: 'quit', label: t("退出 MusicFS"), disabled: quit.isPending, onClick: () => quit.mutate() }] : [])
   ] }}><Button className="service-menu" type="text" icon={<MoreOutlined aria-hidden="true" />} aria-label={t("服务操作")} /></Dropdown>;
-  const links = [
-    ['library', <CustomerServiceOutlined />], ['connection', <LinkOutlined />],
-    ['plugins', <AppstoreOutlined />], ['settings', <SettingOutlined />]
-  ] as const;
-  return <Layout className={'workspace' + (page === 'library' ? ' workspace-library' : '')}>
-    <header className="app-bar">
-      <a href="?page=library" className="wordmark" onClick={event => { event.preventDefault(); navigate('library'); }}><Brand /></a>
-      <nav aria-label={t("主导航")}>{links.map(([key, icon]) => <button key={key} aria-current={page === key ? 'page' : undefined}
-        onClick={() => navigate(key)}>{icon}{titles[key]}{key === 'library' && draft && <span className="unsaved-dot" aria-label={t("有未保存的目录修改")} />}</button>)}</nav>
-      <div className="app-tools"><Badge status={status.isSuccess ? 'success' : status.isError ? 'error' : 'processing'}
-        text={status.isSuccess ? (status.data.host === 'desktop' ? t("MusicFS 后台") : t("云端服务")) + ' ' + status.data.version : status.isError ? t("连接失败") : t("正在连接")} />
-        <LanguageSwitch />{serviceControl}</div>
-    </header>
-    <div className="work-area">
-    <aside className="library-sidebar-slot" ref={setLibrarySidebar} hidden={page !== 'library'} />
+  return <AppFrame page={page} navigate={navigate} dirty={!!draft} service={serviceControl}
+    state={status.isSuccess ? 'success' : status.isError ? 'error' : 'processing'}
+    status={status.isSuccess ? (status.data.host === 'desktop' ? t("MusicFS 后台") : t("云端服务")) + ' ' + status.data.version : status.isError ? t("连接失败") : t("正在连接")}>
     <Layout className="main-layout"><main className={'main-content' + (page === 'library' ? ' music-main' : '')}>{page !== 'library' && <header className="page-heading"><Typography.Title level={1}>{titles[page]}</Typography.Title></header>}
     <Failure error={quit.error} /><Failure error={logoutError} />
     {quitFailed && <Alert className="feedback" showIcon closable onClose={() => setQuitFailed(false)} type="warning" title={t("退出未完成，请先关闭正在使用挂载文件的程序，再重试。")} />}
     {status.isError && <Alert showIcon type="error" title={t("无法连接 MusicFS")} description={messageText(status.error)} action={<Button onClick={() => void status.refetch()}>{t("重试")}</Button>} />}
     {status.isPending ? <Skeleton active /> : status.isSuccess && <ErrorBoundary resetKeys={[page]} fallbackRender={() => <Alert type="error" showIcon title={t("页面未能加载")} action={<Button onClick={() => location.reload()}>{t("重新打开")}</Button>} />}><Suspense fallback={<Skeleton active />}>
-      <Activity mode={page === 'library' ? 'visible' : 'hidden'}><MusicWorkspace api={api} sidebar={librarySidebar} showPlugins={continueAdding => { setAddAfterInstall(!!continueAdding); setInstallRequested(true); navigate('plugins'); }} showConnection={() => { setConnectionTab('dav'); navigate('connection'); }} initialPluginId={newPlugin} consumePlugin={() => setNewPlugin(null)} draft={draft} setDraft={setDraft} /></Activity>
+      <Activity mode={page === 'library' ? 'visible' : 'hidden'}><MusicWorkspace api={api} showPlugins={continueAdding => { setAddAfterInstall(!!continueAdding); setInstallRequested(true); navigate('plugins'); }} showConnection={() => { setConnectionTab('dav'); navigate('connection'); }} initialPluginId={newPlugin} consumePlugin={() => setNewPlugin(null)} draft={draft} setDraft={setDraft} /></Activity>
       {page === 'plugins' && <Plugins api={api} addSource={addSource} startInstalling={installRequested} addAfterInstall={addAfterInstall} consumeInstall={() => { setInstallRequested(false); setAddAfterInstall(false); }} />}
       {page === 'connection' && <Connection api={api} tab={connectionTab} setTab={setConnectionTab} />}
       {page === 'settings' && <Settings api={api} tab={settingsTab} setTab={setSettingsTab} desktop={status.data.host === 'desktop'} />}
-    </Suspense></ErrorBoundary>}</main></Layout></div>
+    </Suspense></ErrorBoundary>}</main></Layout>
     {phoneOpen && status.data?.host === 'desktop' && <PhoneAccess api={api} onClose={closePhone} openSettings={() => { closePhone(); setSettingsTab('network'); navigate('settings'); }} />}
-  </Layout>;
+  </AppFrame>;
 }

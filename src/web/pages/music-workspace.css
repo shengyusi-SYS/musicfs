@@ -1,5 +1,4 @@
 /* One source sidebar belongs to the app shell; the player tree is optional. */
-.workspace-library { height: 100dvh; min-height: 0; overflow: hidden; }
 .workspace-library .main-layout { min-height: 0; }
 .music-main { max-width: none; min-height: 0; height: 100%; padding: 0; display: flex; flex-direction: column; }
 .music-library { display: flex; flex-direction: column; flex: 1; min-height: 0; }
@@ -60,7 +59,6 @@
 .music-mobile-tree .music-pane-heading h2 { display: none; }
 .music-mobile-tree .music-tree.ant-tree { max-height: none; }
 .music-mobile-tree .music-layout-save { padding: 12px 0 0; }
-.music-sources-toggle.ant-btn { display: none; }
 .music-source-drag, .music-layout-drag { cursor: grab; }
 .music-source-drag:active, .music-layout-drag:active { cursor: grabbing; }
 .music-tree .music-source-drag, .music-layout-drag { display: block; }
@@ -91,7 +89,6 @@
   .music-workspace-toolbar { gap: 10px; margin-bottom: 12px; }
   .music-workspace-toolbar .ant-btn { padding-inline: 8px; font-size: 13px; }
   .music-toolbar-actions { margin-left: auto; }
-  .music-sources-toggle.ant-btn { display: inline-flex; }
   .music-content-heading { gap: 10px; margin-bottom: 16px; }
   .music-content-heading h1.ant-typography { font-size: 21px; }
   .music-list-toolbar .ant-input-affix-wrapper { width: 100%; }
