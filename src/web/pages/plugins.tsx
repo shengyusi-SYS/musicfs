@@ -1,10 +1,11 @@
 import { t, pluginName } from '../i18n';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, App, Button, Collapse, Descriptions, Dropdown, Empty, Skeleton, Typography } from 'antd';
-import { AppstoreOutlined, MoreOutlined, PlusOutlined } from '@ant-design/icons';
+import { Alert, App, Badge, Button, Descriptions, Dropdown, Empty, Skeleton, Typography } from 'antd';
+import { AppstoreOutlined, MoreOutlined, PlusOutlined, UploadOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, type Api } from '../api';
 import { Failure } from '../components/feedback';
+import './plugins.css';
 import { PluginInstaller } from '../components/plugin-installer';
 import type { PluginChange } from '../../contracts/plugin-changes';
 import type { PluginInstallation } from '../../contracts/management';
@@ -62,23 +63,46 @@ export default function Plugins({ api, addSource, startInstalling, addAfterInsta
   } });
   const busy = !!operationId || remove.isPending;
   function install() { setContinueAdding(false); setInstalling(true); }
-  return <><div className="page-actions plugin-actions"><Button type="primary" disabled={busy} icon={<PlusOutlined aria-hidden="true" />} onClick={install}>{t("安装插件")}</Button></div>
+  const empty = plugins.isSuccess && !plugins.data.length;
+  const installButton = <Button type="primary" disabled={busy} icon={<UploadOutlined />} onClick={install}>{t("安装插件")}</Button>;
+  return <div className="plugin-manager">
+    {!empty && <div className="plugin-toolbar">{installButton}</div>}
     {operationId && <Alert className="feedback" type="info" showIcon title={change.data ? changeLabels[change.data.status] : t("正在查询安装进度")} />}
     {changeError && <Alert className="feedback" type="error" showIcon title={t(changeError)} closable onClose={() => setChangeError('')} />}
     <Failure error={change.error} retry={() => void change.refetch()} /><Failure error={plugins.error} retry={() => void plugins.refetch()} /><Failure error={remove.error} />
-    <section className="surface plugin-list">{plugins.isPending ? <div className="loading-surface"><Skeleton active /></div> : !plugins.isError && !plugins.data?.length ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("安装来源插件，开始连接音乐账号")} /> : plugins.data?.map(item => <article className="plugin-row" key={item.manifest.id}>
-      <div className="plugin-row-main"><div className="source-avatar"><AppstoreOutlined aria-hidden="true" /></div><div className="instance-identity"><Typography.Text strong>{pluginName(item.manifest)}</Typography.Text><div className="secondary-id">{item.manifest.version}{item.status !== 'active' && t(" · 已移除")}</div></div>
-        <div className="instance-actions">{item.status === 'active' && <Button disabled={busy} onClick={() => addSource(item.manifest.id)}>{t("添加来源")}</Button>}
+    {plugins.isPending ? <Skeleton active /> : empty ? <section className="surface">
+      <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("安装来源插件，开始连接音乐账号")}>{installButton}</Empty>
+    </section> : plugins.data?.map(({ manifest, status }) => {
+      const name = pluginName(manifest);
+      const active = status === 'active';
+      return <article className="surface plugin-item" key={manifest.id}>
+        <div className="plugin-identity">
+          <span className="source-avatar"><AppstoreOutlined aria-hidden="true" /></span>
+          <div>
+            <Typography.Title level={2}>{name}</Typography.Title>
+            <div className="plugin-meta"><code>v{manifest.version}</code>
+              <Badge status={active ? 'success' : 'default'} text={active ? t("插件已安装") : t("插件已移除")} />
+            </div>
+          </div>
+        </div>
+        <div className="plugin-controls">{active ? <>
+          <Button icon={<PlusOutlined />} disabled={busy} onClick={() => addSource(manifest.id)}>{t("添加来源")}</Button>
           <Dropdown trigger={['click']} menu={{ items: [
-            { key: 'update', label: item.status === 'active' ? t("更新插件") : t("重新安装"), disabled: busy, onClick: install },
-            ...(item.status === 'active' ? [{ key: 'remove', label: t("移除插件"), danger: true, disabled: busy, onClick: () => modal.confirm({ title: t('移除「{{name}}」？', { name: pluginName(item.manifest) }), content: t("相关来源将暂停读取，重新安装后可恢复。"), okText: t("移除"), cancelText: t("取消"), onOk: () => remove.mutateAsync(item.manifest.id) }) }] : [])
-          ] }}><Button type="text" icon={<MoreOutlined aria-hidden="true" />} aria-label={pluginName(item.manifest) + t("的更多操作")} /></Dropdown>
-        </div></div>
-      <Collapse ghost size="small" items={[{ key: 'details', label: t("插件信息"), children: <Descriptions size="small" column={1} items={[
-        { key: 'id', label: 'ID', children: item.manifest.id }, { key: 'api', label: t("接口版本"), children: item.manifest.apiRange },
-        { key: 'hosts', label: t("运行环境"), children: [item.manifest.hosts.desktop && t("桌面"), item.manifest.hosts.worker && 'Worker'].filter(Boolean).join(' / ') }
-      ]} /> }]} />
-    </article>)}</section>
+            { key: 'update', label: t("更新插件"), disabled: busy, onClick: install },
+            { key: 'remove', label: t("移除插件"), danger: true, disabled: busy, onClick: () => modal.confirm({
+              title: t('移除「{{name}}」？', { name }), content: t("相关来源将暂停读取，重新安装后可恢复。"),
+              okText: t("移除"), okButtonProps: { danger: true }, cancelText: t("取消"), onOk: () => remove.mutateAsync(manifest.id)
+            }) }
+          ] }}><Button type="text" icon={<MoreOutlined />} aria-label={name + t("的更多操作")} /></Dropdown>
+        </> : <Button icon={<UploadOutlined />} disabled={busy} onClick={install}>{t("重新安装")}</Button>}</div>
+        <details><summary>{t("插件信息")}</summary>
+          <Descriptions size="small" column={1} items={[
+            { key: 'id', label: 'ID', children: manifest.id }, { key: 'api', label: t("接口版本"), children: manifest.apiRange },
+            { key: 'hosts', label: t("运行环境"), children: [manifest.hosts.desktop && t("桌面"), manifest.hosts.worker && 'Worker'].filter(Boolean).join(' / ') }
+          ]} />
+        </details>
+      </article>;
+    })}
     {installing && <PluginInstaller api={api} close={() => { setInstalling(false); setContinueAdding(false); }} installed={installed} />}
-  </>;
+  </div>;
 }

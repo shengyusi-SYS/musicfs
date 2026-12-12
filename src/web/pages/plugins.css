@@ -1,0 +1,34 @@
+.main-content:has(> .plugin-manager) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 14px;
+}
+.main-content:has(> .plugin-manager) > .page-heading { margin: 0; grid-area: 1 / 1; }
+.main-content:has(> .plugin-manager) > :not(.page-heading) { grid-column: 1 / -1; }
+.plugin-manager { display: contents; }
+.plugin-manager > * { grid-column: 1 / -1; }
+.plugin-manager .plugin-toolbar { grid-area: 1 / 2; }
+.plugin-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 20px; }
+.plugin-identity, .plugin-meta, .plugin-controls { display: flex; align-items: center; gap: 12px; }
+.plugin-identity { min-width: 0; overflow-wrap: anywhere; }
+.plugin-identity h2.ant-typography { font-size: 17px; line-height: 1.4; margin: 0 0 4px; }
+.plugin-meta { flex-wrap: wrap; gap: 4px 12px; }
+.plugin-meta code, .plugin-meta .ant-badge-status-text { font-size: 12px; color: var(--muted); }
+.plugin-controls { gap: 4px; justify-content: flex-end; }
+.plugin-item details { grid-column: 1 / -1; margin-left: 54px; }
+.plugin-item summary { color: var(--muted); font-size: 13px; width: fit-content; cursor: pointer; }
+.plugin-item summary:hover { color: var(--accent); }
+.plugin-item details[open] summary { margin-bottom: 12px; }
+.plugin-item .ant-descriptions-item-content { overflow-wrap: anywhere; }
+@media (max-width: 800px) {
+  .plugin-item details { margin-left: 48px; }
+}
+@media (max-width: 580px) {
+  .plugin-item { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .plugin-item details { margin: 0; }
+  .plugin-controls { grid-row: 3; border-top: 1px solid var(--line); padding-top: 12px; }
+  .plugin-controls > button:first-child { flex: 1; }
+}
