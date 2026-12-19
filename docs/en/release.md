@@ -3,7 +3,7 @@
 [简体中文](../release.md)
 
 <!-- release-version -->
-Current version: **0.1.3**.
+Current version: **0.1.4**.
 
 ## Choose a package
 
@@ -11,11 +11,11 @@ Published attachments are available from [GitHub Releases](https://github.com/sh
 
 | Goal | Package |
 |---|---|
-| Use on Linux | `musicfs-0.1.3-linux-x64.zip` |
-| Use on Windows | `musicfs-0.1.3-windows-x64.zip` |
-| Deploy Cloudflare Worker | `musicfs-0.1.3-worker.zip` |
-| Develop a source plugin | `musicfs-0.1.3-plugin-author-kit.zip` |
-| Modify or build MusicFS | `musicfs-0.1.3-source.zip` |
+| Use on Linux | `musicfs-0.1.4-linux-x64.zip` |
+| Use on Windows | `musicfs-0.1.4-windows-x64.zip` |
+| Deploy Cloudflare Worker | `musicfs-0.1.4-worker.zip` |
+| Develop a source plugin | `musicfs-0.1.4-plugin-author-kit.zip` |
+| Modify or build MusicFS | `musicfs-0.1.4-source.zip` |
 
 Windows x64 and Linux x64 are built from the same source. macOS currently has a source-build entry.
 
