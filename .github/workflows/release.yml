@@ -92,7 +92,7 @@ jobs:
       - name: Build desktop, Worker and author kit
         run: |
           bun run build:desktop -- --targets windows-x64,linux-x64
-          bun run build:worker dist/plugins/org.musicfs.sample.zip dist/plugins/org.musicfs.qq.zip dist/netease/org.musicfs.netease.zip
+          bun run build:worker dist/plugins/org.musicfs.sample.zip
           bun run build:author-kit
 
       - name: Package release

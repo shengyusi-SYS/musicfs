@@ -29,9 +29,9 @@ test('first deployment retains provisioned resources and custom names and binds 
     expect(output.d1_databases).toEqual([{ ...source.d1_databases[0], migrations_dir: 'migrations' }]);
     expect(output.assets).toEqual({ ...source.assets, directory: './web' });
     expect(output.secrets).toEqual(source.secrets); expect(output.triggers).toEqual(source.triggers);
-    expect(result.bundle.plugins.map(plugin => plugin.manifest.id).sort()).toEqual(['org.musicfs.netease', 'org.musicfs.qq', 'org.musicfs.sample']);
-    expect(new Uint8Array(await Bun.file(join(directory, 'dist/worker/web/plugin-packages/org.musicfs.qq.zip')).arrayBuffer()))
-      .toEqual(new Uint8Array(await Bun.file('dist/plugins/org.musicfs.qq.zip').arrayBuffer()));
+    expect(result.bundle.plugins.map(plugin => plugin.manifest.id).sort()).toEqual(['org.musicfs.sample']);
+    expect(new Uint8Array(await Bun.file(join(directory, 'dist/worker/web/plugin-packages/org.musicfs.sample.zip')).arrayBuffer()))
+      .toEqual(new Uint8Array(await Bun.file('dist/plugins/org.musicfs.sample.zip').arrayBuffer()));
     expect(await Bun.file(join(directory, 'dist/worker/migrations/0007.sql')).exists()).toBe(true);
     expect(await Bun.file(config).json()).toEqual(source);
   } finally { await rm(directory, { recursive: true, force: true }); }
@@ -66,7 +66,7 @@ test('a provisioned module Worker without a MusicFS installation receives the in
       accountId: 'fixture-account', apiToken: 'fixture-token', fetcher });
     expect(result.mode).toBe('initial');
     expect(result.bundle.mainModule).toBe('worker.mjs');
-    expect(result.bundle.plugins).toHaveLength(3);
+    expect(result.bundle.plugins.map(plugin => plugin.manifest.id)).toEqual(['org.musicfs.sample']);
     expect((await Bun.file(result.config).json()).d1_databases[0].database_id).toBe('provisioned-db');
   } finally { await rm(directory, { recursive: true, force: true }); }
 });

@@ -53,6 +53,11 @@ test('a challenge resumes from persisted state in another coordinator and comple
   expect(completed).toMatchObject({ ok: true, value: { operationId: started.operationId, step: { kind: 'complete', accountName: 'Fixture account' } } });
   expect(store.capture(id)?.privateState).toEqual({ token: 'fixture-token' }); expect(store.capture(id)?.epoch).toBe(3);
   expect(JSON.stringify(await sources.authentication(id))).not.toContain('token');
+  fixture.setTime(now + 60_001);
+  fixture.plugin.roots = async () => ({ ok: false, error: { kind: 'temporary', message: 'Profile offline' } });
+  expect(await sources.roots(id, signal())).toMatchObject({ ok: false, error: { kind: 'temporary' } });
+  expect((await sources.authentication(id))?.step?.kind).toBe('complete');
+  expect(store.capture(id)?.privateState).toEqual({ token: 'fixture-token' });
 });
 
 test('input challenges accept only the current action and instance, and preserve confirmed state on a failed submission', async () => {

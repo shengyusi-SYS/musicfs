@@ -2,6 +2,7 @@ import { chmod, cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { ZipReader, Uint8ArrayReader, Uint8ArrayWriter } from '@zip.js/zip.js/index-native.js';
+import { buildSample, sampleArchive } from './build-sample';
 import { readPackage } from '../src/infrastructure/archives';
 import { createReleaseIdentity } from './helpers/release-identity';
 import { writeBundleLicenses } from './helpers/bundle-licenses';
@@ -37,11 +38,8 @@ async function run(script: string) {
 }
 if (!values['skip-web']) await run('build:web');
 if (!await Bun.file('dist/web/index.html').exists()) throw new Error('Build the shared WebUI before desktop packaging');
-await run('build:sample'); await run('build:qq'); await run('build:netease');
-const pluginInputs = [['org.musicfs.sample', 'dist/plugins/org.musicfs.sample.zip'], ['org.musicfs.qq', 'dist/plugins/org.musicfs.qq.zip'],
-  ['org.musicfs.netease', 'dist/netease/org.musicfs.netease.zip']] as const;
-const identity = await createReleaseIdentity(await Promise.all(pluginInputs.map(async ([, path]) =>
-  readPackage(new Uint8Array(await Bun.file(path).arrayBuffer()), 'desktop', new AbortController().signal))), 'dist/web');
+const sample = await readPackage(await buildSample(), 'desktop', new AbortController().signal);
+const identity = await createReleaseIdentity([sample], 'dist/web');
 const runtimeMaterialsDirectory = resolve('third-party', `bun-${Bun.version}`);
 const runtimeMaterials = JSON.parse(await readFile(join(runtimeMaterialsDirectory, 'index.json'), 'utf8')) as {
   bunVersion: string; bunRevision: string; components: { documents: { file: string; sha256: string }[] }[];
@@ -101,6 +99,8 @@ async function rclone(platform: string, resources: string) {
     await writeFile(metadataPath, JSON.stringify({ version: rcloneVersion, platform, url: source, sha256,
       binarySha256: new Bun.CryptoHasher('sha256').update(await Bun.file(join(directory, binary)).arrayBuffer()).digest('hex') }, null, 2));
   }
+  // The same verified tool is used directly by the Linux acceptance probes.
+  await chmod(join(directory, binary), 0o755);
   await cp(join(directory, binary), join(resources, binary));
   await chmod(join(resources, binary), 0o755);
   await cp(metadataPath, join(resources, 'rclone-release.json'));
@@ -131,7 +131,7 @@ for (const selectedTarget of selected as Target[]) {
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict><key>CFBundleExecutable</key><string>MusicFS</string><key>CFBundleIdentifier</key><string>org.musicfs.desktop</string><key>CFBundleName</key><string>MusicFS</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleShortVersionString</key><string>${identity.version.split('-')[0]}</string><key>LSUIElement</key><true/></dict></plist>\n`);
   const plugins = join(releaseDirectory, 'plugins'); await mkdir(plugins, { recursive: true });
-  for (const [id, source] of pluginInputs) await cp(source, join(plugins, `${id}.zip`));
+  await cp(sampleArchive.path, join(plugins, `${sampleArchive.id}.zip`));
   await writePackageDocumentation(releaseDirectory, 'desktop');
   if (await Bun.file('LICENSE').exists()) await cp('LICENSE', join(releaseDirectory, 'LICENSE'));
   await cp('package.json', join(releaseDirectory, 'dependencies.json')); await cp('bun.lock', join(releaseDirectory, 'bun.lock'));

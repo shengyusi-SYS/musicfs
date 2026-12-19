@@ -27,6 +27,6 @@ if (values.serve) {
     assert.equal((await response.arrayBuffer()).byteLength, 4096);
     report.push({ operation: pass === 0 ? 'tail-first' : 'tail-repeat', ...fixture.snapshot() });
   }
-  const evidence = { scope: 'actual local FFprobe consumer + production Library/DAV/SQLite/audio-tags + valid synthetic MP3 HTTP source; no platform', report };
+  const evidence = { scope: 'actual local FFprobe consumer + production Library/DAV/SQLite + valid synthetic MP3 HTTP source; no platform', report };
   console.log(JSON.stringify(evidence)); await Bun.write('.musicfs/dav-read-pattern-result.json', JSON.stringify(evidence, null, 2) + '\n');
 } finally { await fixture.close(); }

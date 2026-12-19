@@ -33,24 +33,27 @@ function SourceChoices({ api, select }: ChoiceProps) {
   for (const { manifest, status } of plugins.data ?? []) {
     if (status === 'active') choices.set(manifest.id, { name: pluginName(manifest) });
   }
+  const hasInstalled = choices.size > 0;
   for (const bundle of bundled.data ?? []) {
     if (plugins.isSuccess && bundle.compatibility.apiCompatible && bundle.compatibility.hostCompatible && !choices.has(bundle.manifest.id)) {
       choices.set(bundle.manifest.id, { name: pluginName(bundle.manifest), bundle });
     }
   }
   if (plugins.isPending || bundled.isLoading && !choices.size) return <Skeleton active paragraph={{ rows: 3 }} />;
+  const install = <button type="button" className="source-choice source-import" disabled={actions.busy} onClick={() => actions.install({ addSource: true })}>
+    <span className="source-initial"><PlusOutlined /></span><span>{t("安装插件")}<small>{t("本地 ZIP 或下载链接")}</small></span>
+  </button>;
   return <>
     <Failure error={plugins.error} retry={() => void plugins.refetch()} />
     <div className="source-choices" role="group" aria-label={t("选择音乐来源")}>
+      {!hasInstalled && install}
       {Array.from(choices, ([id, { name, bundle }]) => <button type="button" className="source-choice" key={id} disabled={actions.busy}
         onClick={() => bundle ? actions.installBundle(bundle) : select(id)}>
         <span className="source-initial" aria-hidden="true">{[...name][0]}</span>
         <span>{name}{bundle && <small>{t("安装并添加")} · v{bundle.manifest.version}</small>}</span>
         {actions.installing === id ? <LoadingOutlined /> : bundle ? <ImportOutlined /> : <ArrowRightOutlined />}
       </button>)}
-      <button type="button" className="source-choice source-import" disabled={actions.busy} onClick={() => actions.install({ addSource: true })}>
-        <span className="source-initial"><PlusOutlined /></span><span>{t("安装插件")}<small>{t("本地 ZIP 或下载链接")}</small></span>
-      </button>
+      {hasInstalled && install}
     </div>
   </>;
 }
@@ -59,7 +62,7 @@ export function SourceWelcome(props: ChoiceProps) {
   return <section className="source-welcome">
     <div className="source-record" aria-hidden="true"><i /><b /></div>
     <Typography.Title level={1}>{t("选择音乐来源")}</Typography.Title>
-    <Typography.Paragraph type="secondary">{t("连接音乐账号，交给你常用的播放器。")}</Typography.Paragraph>
+    <Typography.Paragraph type="secondary">{t("安装来源插件，或从已有插件添加音乐。")}</Typography.Paragraph>
     <SourceChoices {...props} />
   </section>;
 }

@@ -29,6 +29,8 @@ async function walkthrough(page: Page, origin: string) {
   await page.goto(origin + '/#token=' + token);
   const plugin = page.getByRole('button', { name: new RegExp(manifest.name) });
   await plugin.waitFor();
+  const importPlugin = page.getByRole('button', { name: /安装插件/ });
+  assert(await importPlugin.isVisible());
   await screenshot('welcome');
   await plugin.click();
   await page.getByLabel('目录名称').fill('示例音频');

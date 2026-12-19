@@ -5,17 +5,16 @@
   "type": "module",
   "packageManager": "bun@1.4.3",
   "workspaces": [
-    "packages/*",
-    "plugins/*"
+    "packages/*"
   ],
   "scripts": {
     "typecheck": "tsc --noEmit && tsc --project tsconfig.worker.json && tsc --project tsconfig.web.json",
-    "build": "bun run build:web && bun run build:sample && bun run build:qq && bun run build:netease",
+    "build": "bun run build:web && bun run build:sample",
     "deploy": "bun run scripts/deploy-worker.ts",
-    "check": "bun run build && bun run typecheck && bun run check:boundaries && bun run check:i18n && bun test",
+    "check": "bun run build && bun run typecheck && bun run check:boundaries && bun run check:i18n && bun run test",
     "check:i18n": "bun run scripts/check-i18n.ts",
     "check:boundaries": "depcruise --config .dependency-cruiser.cjs src packages plugins tests",
-    "test": "bun test",
+    "test": "bun test ./tests/",
     "build:sample": "bun run scripts/build-sample.ts",
     "probe:compiled": "bun run scripts/probes/compiled.ts",
     "probe:ui": "bun run build:web && bun run scripts/probes/ui.ts",
@@ -28,11 +27,8 @@
     "build:web": "vite build",
     "probe:worker:authentication": "bun run scripts/probes/worker-authentication.ts",
     "build:auth-fixture": "bun run scripts/build-auth-fixture.ts",
-    "build:qq": "bun run scripts/build-qq.ts",
-    "probe:worker:qq": "bun run scripts/probes/worker-qq.ts",
-    "build:netease": "bun run scripts/build-netease.ts",
-    "probe:worker:netease": "bun run scripts/probes/worker-netease.ts",
     "build:worker": "bun run scripts/build-worker.ts",
+    "probe:plugins": "bun run scripts/probes/plugin-packages.ts",
     "probe:worker:service": "bun run scripts/probes/worker-service.ts",
     "build:desktop": "bun run scripts/build-desktop.ts",
     "build:author-kit": "bun run scripts/build-author-kit.ts",
@@ -95,7 +91,6 @@
     "dependency-cruiser": "18.6.0",
     "fflate": "0.8.3",
     "miniflare": "4.20260730.0",
-    "music-metadata": "12.2.3",
     "playwright-core": "1.61.1",
     "typescript": "6.0.3",
     "vite": "8.3.4"

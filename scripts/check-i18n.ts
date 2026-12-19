@@ -44,7 +44,7 @@ for (const path of [...await files('src/web'), ...await files('src/hosts/desktop
   }
   visit(file);
 }
-for (const plugin of ['sample', 'netease', 'qq']) {
+async function checkExample(plugin: string) {
   const schema: unknown = JSON.parse(await readFile(`plugins/${plugin}/config.schema.json`, 'utf8'));
   const translations = JSON.parse(await readFile(`plugins/${plugin}/translations.json`, 'utf8')) as Record<string, Record<string, string>>;
   function annotations(value: unknown) {
@@ -60,5 +60,6 @@ for (const plugin of ['sample', 'netease', 'qq']) {
   for (const messages of Object.values(translations)) for (const [key, value] of Object.entries(messages))
     if (placeholders(key) !== placeholders(value)) problems.push(`${plugin}: different placeholders ${key}`);
 }
+await checkExample('sample');
 if (problems.length) throw new Error(problems.join('\n'));
 console.log(`i18n: ${Object.keys(en).length} Chinese/English messages checked; no hardcoded UI Chinese.`);

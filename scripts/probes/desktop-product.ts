@@ -16,7 +16,7 @@ if (authorPlugin) assert(values['plugin-archive']!.trim() && values['plugin-id']
 const release = resolve(values.directory ?? 'dist/desktop/linux-x64');
 const pluginArchive = resolve(values['plugin-archive'] ?? join(release, 'plugins/org.musicfs.sample.zip'));
 const pluginId = values['plugin-id'] ?? 'org.musicfs.sample';
-const metadata = await Bun.file(join(release, 'release.json')).json() as { target: string; executable: string; version: string };
+const metadata = await Bun.file(join(release, 'release.json')).json() as { target: string; executable: string; version: string; identity: { apiVersion: string } };
 const native = `${process.platform === 'win32' ? 'windows' : process.platform === 'darwin' ? 'macos' : process.platform}-${process.arch}`;
 assert.equal(metadata.target, native, 'Run each release probe on its native target system');
 const directory = await mkdtemp(join(tmpdir(), 'musicfs-desktop-product-'));
@@ -59,7 +59,7 @@ try {
   assert.equal(inspection.status, 200);
   const preview = await inspection.json() as PluginInspection;
   assert.equal(preview.manifest.id, pluginId);
-  assert.deepEqual(preview.compatibility, { host: 'desktop', apiVersion: '0.1.9', apiCompatible: true, hostCompatible: true });
+  assert.deepEqual(preview.compatibility, { host: 'desktop', apiVersion: metadata.identity.apiVersion, apiCompatible: true, hostCompatible: true });
   assert.deepEqual(await (await fetch(origin + '/api/plugins', { headers: admin })).json(), []);
   const installed = await fetch(origin + '/api/plugins', { method: 'POST', headers: admin, body: await Bun.file(pluginArchive).arrayBuffer() });
   assert.equal(installed.status, 201); await installed.body?.cancel();

@@ -4,8 +4,6 @@ import { createTranslations, resolveLanguage } from '../src/i18n';
 import { i18n, t, localizedSchema, messageText, registerPluginTranslations, pluginText, pluginName } from '../src/web/i18n';
 import { ApiError } from '../src/web/api';
 import type { Configuration } from '@musicfs/plugin-api';
-import neteaseTranslations from '../plugins/netease/translations.json';
-import neteaseSchema from '../plugins/netease/config.schema.json';
 
 test('Chinese and English use independent translators with interpolation, plurals and literal template examples', () => {
   expect(resolveLanguage('zh_TW.UTF-8')).toBe('zh-CN'); expect(resolveLanguage('en-GB')).toBe('en');
@@ -20,24 +18,30 @@ test('Chinese and English use independent translators with interpolation, plural
 
 test('language changes update stored errors and plugin forms without translating saved values or template data', async () => {
   const previous = i18n.language;
-  const configuration: Configuration = { schema: neteaseSchema, translations: neteaseTranslations };
+  const form = { type: 'object', properties: {
+    mode: { title: '测试模式', oneOf: [{ const: 'single', title: '单项' }] },
+    label: { type: 'string', default: '单项' }
+  } };
+  const configuration: Configuration = { schema: form, translations: { en: {
+    '测试模式': 'Test mode', '单项': 'Single', '请确认测试授权。': 'Confirm the test login.'
+  } } };
   const original = JSON.stringify(configuration);
   const error = new ApiError(400, { error: 'invalid_layout', message: '此来源不支持命名字段：unknown',
     translation: { key: '此来源不支持命名字段：{{value0}}', values: { value0: 'unknown' } } });
   try {
-    registerPluginTranslations('fixture-netease', configuration);
+    registerPluginTranslations('fixture-auth', configuration);
     await i18n.changeLanguage('en');
-    expect(t('请使用网易云音乐 App 扫描二维码，并在手机上确认授权。')).toContain('Scan with the NetEase');
+    expect(t('请确认测试授权。')).toContain('Confirm the test login.');
     const custom: Configuration = { schema: {}, translations: { en: { '设置': 'Plugin controls' } } };
     registerPluginTranslations('custom-display', custom);
     expect(pluginText(custom, '设置')).toBe('Plugin controls'); expect(t('设置')).toBe('Settings');
     expect(pluginName({ name: '示例', nameTranslations: { en: 'Example' } })).toBe('Example');
     expect(messageText(error)).toBe('This source does not support naming fields: unknown');
     expect(messageText('WinFsp 已就绪，可直接挂载。')).toBe('WinFsp is ready. You can mount now.');
-    const schema = localizedSchema(configuration.schema) as typeof neteaseSchema;
-    expect(schema.properties.quality.title).toBe('Single-version quality');
-    expect(schema.properties.audio.properties.mode.oneOf[0]!.const).toBe('single');
-    expect(schema.properties.label.default).toBe(neteaseSchema.properties.label.default);
+    const schema = localizedSchema(configuration.schema) as typeof form;
+    expect(schema.properties.mode.title).toBe('Test mode');
+    expect(schema.properties.mode.oneOf[0]!.const).toBe('single');
+    expect(schema.properties.label.default).toBe(form.properties.label.default);
     const data = { type: 'object', default: { title: '音乐库', description: '设置' }, const: { title: '音乐库' }, enum: [{ title: '音乐库' }], examples: [{ title: '音乐库' }] };
     expect(localizedSchema(data)).toEqual(data);
     await i18n.changeLanguage('zh-CN');

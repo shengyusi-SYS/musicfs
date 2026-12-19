@@ -2,13 +2,14 @@ import { cp, mkdir } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { flattenDiagnosticMessageText, parseConfigFileTextToJson } from 'typescript';
+import { sampleArchive } from './build-sample';
 import { buildWorker, type WorkerBundle } from './build-worker';
 import { buildWorkerUpgrade, type UpgradeConfig } from './build-worker-upgrade';
 import { MusicFsNotInstalledError } from '../src/hosts/worker/publisher';
 import { directoryDigest } from './helpers/release-identity';
 
 const wrangler = [process.execPath, 'x', 'wrangler@4.119.0'];
-const initialPlugins = ['dist/plugins/org.musicfs.sample.zip', 'dist/plugins/org.musicfs.qq.zip', 'dist/netease/org.musicfs.netease.zip'];
+const initialPlugins = [sampleArchive.path];
 
 async function readConfiguration(path: string): Promise<UpgradeConfig> {
   const parsed = parseConfigFileTextToJson(path, await Bun.file(path).text());
@@ -34,7 +35,7 @@ export async function prepareWorkerDeployment(input: {
     mode = 'initial';
     bundle = await buildWorker({ directory, pluginArchives: input.pluginArchives ?? initialPlugins });
   }
-  // Browser-only users can install the bundled examples without a local build or a separate release download.
+  // Browser-only users can install the bundled sample without a local build or a separate release download.
   const downloads = resolve(directory, 'web/plugin-packages'); await mkdir(downloads, { recursive: true });
   for (const archive of input.pluginArchives ?? initialPlugins) await cp(archive, resolve(downloads, basename(archive)));
   bundle.identity.webDigest = await directoryDigest(resolve(directory, 'web'));

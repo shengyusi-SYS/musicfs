@@ -1,8 +1,6 @@
 import { expect, test } from 'bun:test';
 import type { Json, SourcePlugin } from '@musicfs/plugin-api';
 import { libraryFixture } from './helpers/library-fixture';
-import { contentConfiguration as neteaseIdentity } from '../plugins/netease/configuration';
-import { contentConfiguration as qqIdentity } from '../plugins/qq/configuration';
 
 test('plugin-declared retention changes preserve published files and cached data; audio changes still invalidate', async () => {
   const source: SourcePlugin = {
@@ -31,12 +29,4 @@ test('plugin-declared retention changes preserve published files and cached data
     if (description.kind !== 'file') throw new Error('Missing published song');
     await expect(f.library.files.open(description, undefined, signal)).rejects.toMatchObject({ code: 'stale_call' });
   } finally { f.close(); }
-});
-
-test('both example identities exclude retention only', () => {
-  for (const identity of [neteaseIdentity, qqIdentity]) {
-    expect(identity({ metadataCacheDays: 7 })).toEqual(identity({ metadataCacheDays: 365 }));
-    expect(identity({ metadataCacheDays: 0, label: 'Renamed' })).not.toEqual(identity({}));
-    expect(identity({ audio: { qualities: ['lossless'] } })).not.toEqual(identity({}));
-  }
 });

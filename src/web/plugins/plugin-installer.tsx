@@ -2,8 +2,8 @@ import { t, pluginName } from '../i18n';
 import { useState } from 'react';
 import { Alert, Button, Collapse, Descriptions, Input, Modal, Spin, Tabs, Typography, Upload } from 'antd';
 import { InboxOutlined } from '@ant-design/icons';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { PluginInstallation, Status } from '../../contracts/management';
+import { useMutation } from '@tanstack/react-query';
+import type { PluginInstallation } from '../../contracts/management';
 import type { PluginChange } from '../../contracts/plugin-changes';
 import type { Api } from '../api';
 import { Failure } from '../components/feedback';
@@ -16,7 +16,6 @@ type Props = {
 };
 
 export default function PluginInstaller({ api, close, installed, target, addSource }: Props) {
-  const desktop = useQueryClient().getQueryData<Status>(['status'])?.host === 'desktop';
   const [mode, setMode] = useState('file');
   const [url, setUrl] = useState('');
   const inspect = useMutation({ mutationFn: (input: PackageInput) => input.kind === 'file' ? api.inspectPlugin(input.file) : api.inspectPluginUrl(input.url) });
@@ -41,7 +40,7 @@ export default function PluginInstaller({ api, close, installed, target, addSour
           beforeUpload={(file, files) => { if (file === files[0]) check({ kind: 'file', file }); return Upload.LIST_IGNORE; }}>
           <InboxOutlined aria-hidden="true" />
           <strong>{input?.kind === 'file' ? input.file.name : t("点击选择或拖入插件 ZIP")}</strong>
-          {desktop && !input && <span>{t("随包插件位于桌面包的 plugins 文件夹中。")}</span>}
+          {!input && <span>{t("选择插件作者提供的 ZIP，无需解压。")}</span>}
         </Upload.Dragger> },
       { key: 'url', label: t("下载链接"), disabled: busy, children: <div className="field-block">
         <label htmlFor="plugin-url">{t("插件 ZIP 地址")}</label><Input id="plugin-url" type="url" value={url} disabled={busy} placeholder="https://example.com/plugin.zip"

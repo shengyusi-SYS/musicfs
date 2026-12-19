@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { cp, mkdir, mkdtemp, readdir, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
@@ -36,20 +36,13 @@ test('packages each version together and replaces only that version on a repeat 
     const source = JSON.parse(await command(directory, [Bun.which('bun')!, '--eval',
       `import { currentSourceIdentity } from ${JSON.stringify(identityScript)}; console.log(JSON.stringify(await currentSourceIdentity()));`
     ])) as Pick<ReleaseIdentity, 'version' | 'apiVersion' | 'source'>;
-    const plugins = await Promise.all([
-      { id: 'org.musicfs.sample', path: 'dist/plugins/org.musicfs.sample.zip' },
-      { id: 'org.musicfs.qq', path: 'dist/plugins/org.musicfs.qq.zip' },
-      { id: 'org.musicfs.netease', path: 'dist/netease/org.musicfs.netease.zip' }
-    ].map(async plugin => {
-      const manifest = { id: plugin.id, version: '0.0.0-test.1' };
-      const bytes = zipSync({ 'manifest.json': strToU8(JSON.stringify(manifest)) });
-      await write(plugin.path, bytes);
-      for (const parent of ['dist/desktop/linux-x64/plugins', 'dist/worker/plugin-packages']) {
-        await mkdir(join(directory, parent), { recursive: true });
-        await cp(join(directory, plugin.path), join(directory, parent, `${plugin.id}.zip`));
-      }
-      return { ...manifest, revision: hash(bytes) };
-    }));
+    const sample = { id: 'org.musicfs.sample', version: '0.0.0-test.1' };
+    const bytes = zipSync({ 'manifest.json': strToU8(JSON.stringify(sample)) });
+    const filename = sample.id + '.zip';
+    for (const parent of ['dist/plugins', 'dist/desktop/linux-x64/plugins', 'dist/worker/plugin-packages']) {
+      await write(join(parent, filename), bytes);
+    }
+    const plugins = [{ ...sample, revision: hash(bytes) }];
     const identity: ReleaseIdentity = { ...source, webDigest: 'a'.repeat(64), plugins };
     const executable = strToU8('fixture executable'); await write('dist/desktop/linux-x64/musicfs', executable);
     await json('dist/desktop/linux-x64/release.json', {

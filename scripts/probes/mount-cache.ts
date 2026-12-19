@@ -13,9 +13,8 @@ const source: SourcePlugin = {
   roots: async () => ({ ok: true, value: { items: [{ sourceId: 'root', name: '音乐', directoryRef: 'root' }] } }),
   list: async () => ({ ok: true, value: { items: Array.from({ length: count }, (_, index) => ({
     kind: 'file' as const, entryId: String(index), name: `${index.toString().padStart(4, '0')}.mp3`,
-    fileRef: JSON.stringify({ version: 4, descriptorKey: 'tag-seed:' + 'a'.repeat(64), generation: 'fixture-generation', modifiedAt: '2026-10-21T00:00:00.000Z',
-      source: { version: 1, id: String(index), type: 'mp3', size: 8, md5: 'b'.repeat(32), level: 'standard' } }),
-    info: { contentId: 'netease-reserved-v1:fixture-generation:' + index, size: 1_048_584, mediaType: 'audio/mpeg' }
+    fileRef: 'fixture:' + index + ':' + 'x'.repeat(256),
+    info: { contentId: 'fixture-generation:' + index, size: 1_048_584, mediaType: 'audio/mpeg' }
   })) } }),
   stat: async () => { mediaCalls++; throw new Error('Enumeration must use published attributes'); },
   open: async () => { mediaCalls++; throw new Error('Enumeration must not read audio'); }
