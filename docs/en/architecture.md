@@ -11,7 +11,9 @@ MusicFS is a plugin-based, read-only file service. Desktop and Worker are indepe
 | `extensions` | Packages, compatibility, installed revisions and installation generations |
 | `sources` | Instance config, authorization, private state, generation checks and plugin calls |
 | `library` | Complete snapshots, exported paths, layout, refresh and update rules |
-| Source plugin | Provider protocol, categories, quality, rights, metadata and final representations |
+| Source plugin | Provider protocol, authentication, categories, available qualities, source metadata and media location |
+| [Music helpers](music-plugin.md) | Quality form, fallback, pagination, counters and naming facts, bundled by the author |
+| [Host audio service](../../packages/audio-tags/README.md) | Shared assets, tag layouts and final byte ranges, available through `ctx.audio` |
 | Management authentication | One administrator, browser sessions and one-time entry links |
 | Desktop host | Listeners, processes, tray, mounts, restore and byte-cache lifecycle |
 | Worker host | D1 adapter, executable module registry, publishing and bounded continuation |
@@ -28,6 +30,8 @@ flowchart LR
     DAV --> Library
     Library --> Store[SQLite or D1]
     Plugin --> API[Public plugin contract]
+    Plugin -->|Optional| Audio[Host audio service]
+    Audio -->|Source ranges| Provider
 ```
 
 The core does not import provider SDKs, React, HTTP frameworks or tagging tools. Plugins use the public API rather than private core modules. Host adapters implement interfaces owned by their consumers. `dependency-cruiser` checks import directions.

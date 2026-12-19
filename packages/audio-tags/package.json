@@ -1,0 +1,9 @@
+{
+  "name": "@musicfs/audio-tags",
+  "version": "0.1.0-dev.2",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/files.ts" },
+  "dependencies": { "@musicfs/plugin-api": "workspace:*", "node-taglib-sharp": "6.0.3" },
+  "license": "GPL-3.0-only"
+}

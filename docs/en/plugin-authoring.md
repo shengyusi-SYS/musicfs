@@ -4,7 +4,7 @@
 
 Start with the standalone author kit, adapt its sample, build a ZIP and install it in an existing MusicFS. The minimal sample exports a WAV file without accounts, playlists or quality settings.
 
-Authors need Bun; plugin users install a ready-made ZIP. The current source uses API 0.1.12. For a downloaded kit, follow its bundled [types](../../packages/plugin-api/src/index.ts) and [contract](plugin-interface.md).
+Authors need Bun; plugin users install a ready-made ZIP. The current source uses API 0.1.13. For a downloaded kit, follow its bundled [types](../../packages/plugin-api/src/index.ts) and [contract](plugin-interface.md).
 
 ## Create a working directory
 
@@ -61,7 +61,7 @@ bun run build
 bun run typecheck
 ```
 
-Output is `dist/plugins/org.example.myaudio.zip`. Ajv generates standalone configuration validation, Bun bundles ESM and zip.js writes the archive. Users need no npm installation or runtime schema compiler. Public API imports are type-only.
+Output is `dist/plugins/org.example.myaudio.zip`. Ajv generates standalone configuration validation, Bun bundles ESM and zip.js writes the archive. Users need no npm installation or runtime schema compiler. Use `@musicfs/plugin-api` for types. Imports from its `/source` and `/music` entry points are bundled into your ZIP.
 
 Increase the manifest version whenever published contents change. From the complete repository, the equivalent sample command is `bun run build:sample`; the standalone kit uses `bun run build`.
 
@@ -78,6 +78,8 @@ Increase the manifest version whenever published contents change. From the compl
 Worker installation reports background progress. If your plugin supports Worker, check its network and runtime dependencies in that host too.
 
 ## Adapt the source
+
+For a music catalogue, start with the [music plugin guide](music-plugin.md). Reuse quality and cache settings, batch selection, pagination, shared artwork and lyrics, tagging and range reads. The minimal sample is enough for a plain file source.
 
 | File | What to change |
 |---|---|
@@ -97,7 +99,7 @@ The [contract](plugin-interface.md) covers exact behavior. Start with these deci
 - Return the actual served range and a cancellable native stream. Check `expectedContentId`, preserve backpressure and pass cancellation to upstream requests.
 - Read config and private state from `ctx`. Propose changes through `nextPrivateState`, including confirmed credential rotation when later content work fails. Shared module variables are not instance storage.
 - Use optional host JSON caching for metadata and plans, not audio. Immutable plans referenced by published files need stable keys and lifetimes. Use the returned winner from `putIfAbsent` when fixing a first-read plan.
-- Tagging is optional. Pass through files, implement it yourself or bundle a tool. Descriptions and ranges always refer to final exported bytes.
+- Tagging is optional. Pass through files, implement your own tagging or use the host service. Descriptions and ranges always refer to final exported bytes.
 - Optional naming facts come from listings. The core applies templates; do not fetch extra audio just to name files or use global playlist positions as naming identity.
 - Retention-only configuration can use `contentConfiguration`; deliberate metadata refresh uses `metadataRefresh`. Neither changes already-published bytes in place.
 - Change `configVersion` or `stateVersion` only for structure changes. Supply pure migrations and target-state validation when existing instances need conversion.

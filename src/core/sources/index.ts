@@ -29,19 +29,20 @@ const stampOf = ({ id, pluginId, epoch, pluginRevision, pluginGeneration }: Sour
 const publicAuthentication = ({ operationId, step, error }: Authentication): Authentication => ({ operationId, step, ...(error ? { error } : {}) });
 
 export function createSources(store: InstanceStore & RenewalStore & Partial<PluginCacheStore>, registry: PluginRegistry, request: typeof fetch = fetch, now: () => number = Date.now,
-  limits: { requests?: number; cacheQueries?: number } = {}) {
+  runtime: { requests?: number; cacheQueries?: number; audio?: Context['audio'] } = {}) {
   const stale = () => new SourceError('stale_call', 'The source changed while this operation was running');
   const invalidAction = () => new SourceError('invalid_auth_action', 'Authentication operation or challenge is no longer current');
   // Native Worker fetch requires its global receiver even when a plugin invokes ctx.fetch().
   const pluginFetch = request.bind(globalThis);
   const cacheStore = typeof store.cachedPluginData === 'function' && typeof store.cachePluginData === 'function' ? store as PluginCacheStore : undefined;
   const context = (snapshot: InstanceSnapshot, signal: AbortSignal): Context => {
-    let requests = limits.requests ?? Infinity; let cacheQueries = limits.cacheQueries ?? Infinity;
+    let requests = runtime.requests ?? Infinity; let cacheQueries = runtime.cacheQueries ?? Infinity;
     const spend = (amount: number) => { cacheQueries -= amount; };
-    const bounded = limits.requests !== undefined || limits.cacheQueries !== undefined;
+    const bounded = runtime.requests !== undefined || runtime.cacheQueries !== undefined;
     const countedFetch = ((input: RequestInfo | URL, init?: RequestInit) => { requests--; return pluginFetch(input, init); }) as typeof fetch;
     return { instanceId: snapshot.id, config: snapshot.config, privateState: snapshot.privateState, signal,
       fetch: bounded ? countedFetch : pluginFetch,
+      ...(runtime.audio ? { audio: runtime.audio } : {}),
       ...(bounded ? { workBudget: { get remaining() { return Math.min(requests, cacheQueries); } } } : {}),
       ...(cacheStore ? { cache: pluginCache(cacheStore, snapshot, signal, now, spend) } : {}) };
   };

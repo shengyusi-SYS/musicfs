@@ -8,11 +8,11 @@ import { Log, LogLevel, Miniflare } from 'miniflare';
 import { createD1Store } from '../src/infrastructure/persistence/d1';
 import type { RefreshRecord } from '../src/core/library/refresh-types';
 import type { SnapshotKey } from '../src/core/library/types';
-import { workerCrypto } from '../scripts/helpers/worker-crypto';
+import { workerBuildOptions } from '../scripts/helpers/worker-build';
 
 test('the production Worker factory reuses completed directory views across HTTP while request context stays current', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'musicfs-worker-runtime-'));
-  const build = await Bun.build({ entrypoints: ['tests/probes/worker-runtime.ts'], target: 'browser', format: 'esm', outdir: directory, naming: 'worker.mjs', plugins: [workerCrypto] });
+  const build = await Bun.build({ entrypoints: ['tests/probes/worker-runtime.ts'], target: 'browser', format: 'esm', outdir: directory, naming: 'worker.mjs', ...workerBuildOptions });
   if (!build.success) throw new AggregateError(build.logs, 'Worker runtime fixture build failed');
   expect(await build.outputs[0]!.text()).toMatch(/from ["']node:crypto["']/);
   const options = { modulesRoot: directory, modules: [{ type: 'ESModule' as const, path: join(directory, 'worker.mjs') }],

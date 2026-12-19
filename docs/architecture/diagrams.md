@@ -7,14 +7,14 @@
 ```mermaid
 flowchart LR
   subgraph Host[MusicFS 本体]
-    API[公开类型和打包工具] --> Kit[插件作者包]
+    API[公开合同、音乐工具和构建脚本] --> Kit[插件作者包]
     API --> Demo[最小音频示例]
     Demo --> Release[桌面和 Worker 发行包]
     Core[核心与管理页面] --> Release
   end
   subgraph External[平台插件仓库]
     Snapshot[固定版本的作者工具] --> Package[独立插件 ZIP]
-    Provider[平台 SDK 与音频处理] --> Package
+    Provider[平台 SDK、音质规则与字段映射] --> Package
   end
   Kit -.按需升级.-> Snapshot
   Release --> Service[用户运行的服务]
@@ -66,6 +66,9 @@ flowchart TD
   L --> API[plugin-api]
   S --> API
   E --> API
+  Entry --> Audio[可选音乐文件服务]
+  Audio --> API
+  Audio --> Tags[node-taglib-sharp]
   Plugins[来源插件] --> API
   Plugins --> SDK[插件私有依赖]
   Web[WebUI] --> DTO[管理 DTO / HTTP 客户端]
@@ -154,18 +157,25 @@ flowchart TD
 
 ## 可选标签处理设计
 
-核心不强制补标签。来源选择透传、自行补标签或选用共用工具，均输出相同的最终描述与读取合同。详见[最终文件合同](plugin-interface.md#音乐资料与可选补标签)。
+来源选择文件处理方式，三条路径都返回[最终文件描述和字节流](plugin-interface.md#音乐资料与可选补标签)。
 
 ```mermaid
 flowchart LR
-  Source[来源插件] --> Pass[透传]
-  Source --> Own[自带补标签]
-  Source --> Tool[选用共用音频工具]
-  Pass --> Final[最终 FileInfo 与 open]
-  Own --> Final
-  Tool --> Final
-  Final --> Core[library 与 DAV]
+  P[来源插件] --> Raw[原样读取]
+  P --> Own[自带标签处理]
+  P -->|音质与原始资料| Tools[作者工具]
+  Tools -->|ctx.audio| Audio[宿主音乐文件服务]
+  Audio -->|命中| Read[按最终文件范围读取]
+  Audio -->|缺失| Load[合并资料请求]
+  Load --> Plan[生成并保存文件布局]
+  Plan --> Read
+  Read -->|原音频区间| Adapter[插件的媒体读取函数]
+  Adapter --> File[最终文件]
+  Raw --> File
+  Own --> File
 ```
+
+有准确预留大小的文件在第一次打开时生成布局。普通扫描命中有效记录时直接列出文件。
 
 ## 音频读取与挂载缓存管理
 

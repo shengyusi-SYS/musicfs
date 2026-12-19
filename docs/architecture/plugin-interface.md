@@ -10,13 +10,13 @@
 
 ## 包与版本
 
-当前宿主合同版本为 **0.1.12**，提供可选的插件名称、配置及消息翻译；0.1.11的可选命名资料继续有效。内容配置身份、显式音乐资料更新、缓存及批量/原子缓存操作、延迟文件信息、分页进度、续期和迁移仍按各自可选合同声明。不采用新能力且有兼容回退的插件可保留原兼容范围；使用新的清单字段时要求API0.1.12。旧插件无需增加账号、缓存或补标签能力；缺少 info 且未声明 deferredInfo 时保持原 stat 行为。
+当前宿主 API 为 **0.1.13**，增加可选的[音乐文件服务与作者工具](../music-plugin.md)。依赖 `ctx.audio` 的插件应声明 `"apiRange": ">=0.1.13 <0.2.0"`。使用名称翻译至少需要 0.1.12。旧插件仍按原来的版本范围和能力声明安装。
 
 插件使用预构建 ZIP 包，宿主用归档库解析。包内有一份 manifest、预构建 ESM 入口及依赖模块、JSON 配置 Schema、UI 提示和必要只读资产/许可；模块和资产路径在 manifest 中明确列出，不运行安装脚本或在线安装 npm 依赖。
 
 manifest 表达 `id`、`version`、`apiRange`、支持的宿主和各宿主入口、配置/私有状态 schema 版本及资源清单。包摘要确定实际安装内容身份，插件版本描述作者发布身份；同版本不同内容不能静默覆盖。兼容解析使用 npm semver，运行时归档使用 zip.js；通用归档检查尽量交给库，包内容与激活规则由 `extensions` 执行。
 
-插件在作者构建时处理 npm 与资源依赖，仅将公开 `plugin-api` 作为受约定的外部合同；不得引用核心私有模块。双端可使用不同构建入口，但对同一来源实例遵守相同业务合同。桌面本机依赖声明为桌面能力，不进入 Worker 产物。精确字段以公开类型为准。
+入口只依赖公开合同。构建工具把用到的 `@musicfs/plugin-api/source`、`@musicfs/plugin-api/music` 和来源 SDK 打进 ZIP。标签编码器由宿主提供。双端可使用不同入口，业务含义保持一致。
 
 ## 配置与能力声明
 
@@ -40,87 +40,17 @@ Schema、UI 提示和管理响应不能携带私有授权默认值。音质、�
 
 ## 最小操作面
 
-下面是用于 P0 的类型轮廓，省略显示名称、分页统计等辅助 DTO；只约束职责与字节合同，不作为已发布 ABI。
+入口默认导出 [`SourcePlugin`](../../packages/plugin-api/src/index.ts)。普通文件来源只需要配置声明和五个方法。
 
-```ts
-type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
-type Ref = string; // 插件给出的稳定、不透明引用，核心不按字符解析来源含义
-type Page<T> = { items: T[]; nextCursor?: string };
-type ByteRange = { start: number; end: number }; // 闭区间
+| 方法 | 负责的结果 |
+|---|---|
+| `validateConfig` | 规范化后的配置，或带字段路径的错误 |
+| `roots` | 实例的内容入口和稳定引用 |
+| `list` | 目录中的一页条目及后续游标 |
+| `stat` | 最终文件大小、媒体类型与内容身份 |
+| `open` | 指定内容版本的完整或区间字节流 |
 
-type PluginFault = {
-  kind: 'invalid_config' | 'needs_auth' | 'not_found' | 'unavailable'
-    | 'rate_limited' | 'temporary' | 'not_supported' | 'content_changed';
-  message: string;
-  retryAfterSeconds?: number;
-};
-
-type Outcome<T> = { nextPrivateState?: Json } & (
-  | { ok: true; value: T }
-  | { ok: false; error: PluginFault }
-);
-
-type Context = {
-  instanceId: string;
-  config: Json;
-  privateState: Json; // 当前调用的快照；不允许原地写数据库
-  signal: AbortSignal;
-  fetch: typeof fetch; // 标准请求能力，允许测试与宿主预算接线
-  fileInfo?: 'required'; // 文件准备遍历：每个文件须返回准确 info，或明确失败
-  metadataRefresh?: string; // 用户明确要求重新获取资料，同一操作各页共用此ID
-  cache?: {
-    get(key: string): Promise<Json | undefined>;
-    put(key: string, value: Json, options?: { expiresAt?: number }): Promise<void>;
-    putIfAbsent?(key: string, value: Json): Promise<Json>;
-  };
-};
-
-type Entry =
-  | { kind: 'directory'; entryId: string; name: string; directoryRef: Ref }
-  | { kind: 'file'; entryId: string; name: string; fileRef: Ref;
-      info?: FileInfo; deferredInfo?: true;
-      naming?: { identity: string; fields: Record<string, string | number | string[]> } };
-
-type Root = { sourceId: string; name: string; directoryRef: Ref };
-type FileInfo = {
-  contentId: string;
-  size: number;
-  mediaType: string;
-  modifiedAt?: string; // ISO时间；该实际字节的修改时间，非本次扫描时间
-};
-type ReadRequest = { expectedContentId: string; range?: ByteRange };
-type ReadResult = {
-  content: FileInfo;
-  servedRange: ByteRange | null; // null 表示实际提供完整文件
-  body: ReadableStream<Uint8Array>;
-};
-
-interface SourcePlugin {
-  contentConfiguration?(config: Json): Json; // 纯函数，返回影响内容/认证的配置
-  metadataRefresh?: true; // 声明理解 Context.metadataRefresh
-  naming?: { fields: Record<string, string> }; // 可选命名字段及界面标签，不强制音乐领域
-  // config 的结构及来源语义校验；字段错误 DTO 在正式定义中展开
-  validateConfig(ctx: Context, candidate: Json): Promise<Outcome<Json>>;
-  roots(ctx: Context, cursor?: string): Promise<Outcome<Page<Root>>>;
-  list(ctx: Context, directory: Ref, cursor?: string): Promise<Outcome<Page<Entry>>>;
-  stat(ctx: Context, file: Ref): Promise<Outcome<FileInfo>>;
-  open(ctx: Context, file: Ref, request: ReadRequest): Promise<Outcome<ReadResult>>;
-  // 声明认证的插件提供；action/step 是下文约定的判别联合 DTO
-  authenticate?(ctx: Context, action: Json): Promise<Outcome<Json>>;
-  renewal?: {
-    needed(ctx: Context): boolean | Promise<boolean>; // 纯本地判断，不发网络请求
-    renew(ctx: Context): Promise<Outcome<null>>;
-  };
-  // 无 I/O 的候选转换和验证；宿主决定何时提交
-  migrateConfig?(input: { fromVersion: number; config: Json; state: Json }): Json;
-  migrateState?(input: { fromVersion: number; state: Json; config: Json }): Json;
-  validateState?(input: { config: Json; state: Json }): boolean;
-}
-```
-
-业务数据和错误保持可序列化；`fetch`、`AbortSignal` 与音频 `ReadableStream` 是明确约定的原生能力，不是可放进 manifest 的任意函数。精确 DTO 和字段错误类型见公开类型；公开合同不引入框架对象或通用状态机库。
-
-`validateConfig` 的成功值是要保存的配置；输入按插件 Schema 结构检查并作来源语义检查。失败不改当前配置。结构校验可来自生成代码，不能为此在核心实现新的 JSON Schema 引擎。
+每次调用使用传入的 `Context`，返回 `Outcome<T>`。插件可同时返回更新后的 `nextPrivateState`。需要保存会话的插件可用 [`sourceRunner`](../../packages/plugin-api/src/source.ts) 统一处理成功、失败和取消。认证、续期、迁移和音乐文件服务均按需接入。
 
 ## 稳定身份、分页与目录
 
@@ -158,11 +88,9 @@ DAV的批量描述与单条stat/HEAD统一复用已发布的完整info，前后�
 
 ### 音乐资料与可选补标签
 
-`FileInfo` 中的大小、媒体类型和内容身份，不是歌曲、封面或歌词模型。来源插件可以完全透传、自带补标签实现，或在作者构建时选用第三方/共用工具；核心不强制标签能力、不二次改写文件，也不要求新增音乐字段或补标签方法。上游已带完整资料的文件不需要重复处理。
+来源可透传原文件、自行补标签，或使用[宿主音乐文件服务](../music-plugin.md)。同一文件只走一条路径。来源决定使用哪些资料和实际音质，服务负责按最终字节生成 `FileInfo`、缓存文件布局并映射 Range。支持的格式只约束这项可选服务。
 
-插件选择补标签时，前述大小、内容身份和 Range 都对应补标签后的最终字节；标签改变也应改变内容身份。不能沿用原文件描述到首次 `open` 才改变字节，也不能以共用工具的格式集合限制其他插件。资料获取、字段缺失和原标签处理仍由插件按来源事实决定。
-
-插件也可在目录阶段确定最终文件布局和大小，再在首次 `open` 生成内容。此时发布的是最终表示的完整 `FileInfo`，不需要 `deferredInfo`；同一 `contentId` 的首次生成结果必须持久固定，并由全部读取复用。
+若目录阶段已知最终大小，可发布完整 `info` 并在首次打开时固定内容。同一 `contentId` 的读取必须复用这份内容。大小尚未确定时使用 `deferredInfo`，不要发布估算大小。
 
 ## 认证与私有状态
 

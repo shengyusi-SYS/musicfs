@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { Hono } from 'hono';
 import { Log, LogLevel, Miniflare } from 'miniflare';
 import { createManagementAuth, MANAGEMENT_AUTH_SCHEMA_SQL } from '../src/infrastructure/management-auth';
-import { workerCrypto } from '../scripts/helpers/worker-crypto';
+import { workerBuildOptions } from '../scripts/helpers/worker-build';
 
 const origin = 'http://musicfs';
 const token = 'fixture-admin-01234567890123456789';
@@ -87,7 +87,7 @@ test('desktop management: bootstrap, independent phone session, password login a
 test('local workerd runs the same management journey with D1 and native scrypt', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'musicfs-management-auth-'));
   const build = await Bun.build({ entrypoints: ['tests/probes/worker-management-auth.ts'], target: 'browser', format: 'esm',
-    conditions: ['workerd'], outdir: directory, naming: 'worker.mjs', plugins: [workerCrypto] });
+    conditions: ['workerd'], outdir: directory, naming: 'worker.mjs', ...workerBuildOptions });
   if (!build.success) throw new AggregateError(build.logs, 'Management auth fixture build failed');
   const source = await build.outputs[0]!.text();
   expect(source).toContain('password.node');

@@ -1,3 +1,4 @@
+import { createAudioFiles } from '@musicfs/audio-tags';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Hono } from 'hono';
@@ -73,7 +74,7 @@ export async function createDesktopService(input: { directory: string; adminToke
       return saved;
     },
     deleteInstance(id: string) { store.deleteInstance(id); refreshMounts(); }
-  }, host.registry, observeFetch(fetch, 'source', process.env)));
+  }, host.registry, observeFetch(fetch, 'source', process.env), Date.now, { audio: createAudioFiles }));
   const library = createLibrary(sources, { ...store,
     saveLayout(...args: Parameters<typeof store.saveLayout>) { const saved = store.saveLayout(...args); if (saved) refreshMounts(); return saved; },
     saveFileNamingPolicy(...args: Parameters<typeof store.saveFileNamingPolicy>) {

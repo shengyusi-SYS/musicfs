@@ -4,7 +4,7 @@
 
 从独立作者包开始，修改示例、构建 ZIP，再安装到现有 MusicFS。最小示例提供一份 WAV，不需要账号、歌单或音质概念。
 
-**作者需要 Bun，使用插件的人不需要构建工具。** 作者提前生成 ZIP；使用者在现有 MusicFS WebUI 安装，核心程序和页面都不需要重新编译。当前源码对应 API 0.1.12；下载作者包时，以包内类型和清单为准。精确定义以随包的[公开类型](../packages/plugin-api/src/index.ts)和[插件合同](architecture/plugin-interface.md)为准。
+**作者需要 Bun，使用插件的人不需要构建工具。** 作者提前生成 ZIP；使用者在现有 MusicFS WebUI 安装，核心程序和页面都不需要重新编译。当前源码对应 API 0.1.13；下载作者包时，以包内类型和清单为准。精确定义以随包的[公开类型](../packages/plugin-api/src/index.ts)和[插件合同](architecture/plugin-interface.md)为准。
 
 ## 准备一个独立目录
 
@@ -61,7 +61,7 @@ bun run build
 bun run typecheck
 ```
 
-应生成 `dist/plugins/org.example.myaudio.zip`。构建先用 Ajv 从配置 Schema 生成 `generated-config.mjs`，再用 Bun 打包 ESM，最后由 zip.js 写入 ZIP。运行时不编译 Schema，也不安装 npm 依赖；`@musicfs/plugin-api` 只作类型导入，不是插件运行时要向宿主索取的模块。
+应生成 `dist/plugins/org.example.myaudio.zip`。构建先用 Ajv 从配置 Schema 生成 `generated-config.mjs`，再用 Bun 打包 ESM，最后由 zip.js 写入 ZIP。配置校验提前编译。`@musicfs/plugin-api` 提供类型，按需导入的 `/source` 和 `/music` 工具随 ZIP 打包。
 
 每次修改发布内容后递增 `manifest.version` 再构建，包括改变代码、Schema 或包内文件。宿主用包摘要识别实际内容，不接受同一版本悄悄换成另一份包。第一次从示例派生新插件时改用自己的 ID，也可避免替换已有最小示例。
 
@@ -83,6 +83,8 @@ Worker 安装显示后台变更进度，完成后再创建实例。若插件声�
 
 ## 开始适配自己的来源
 
+做歌单类来源时，先看[音乐插件接入指南](music-plugin.md)。作者包可以直接生成音质与缓存设置，复用批量选曲、分页、封面歌词缓存、标签和范围读取。只想暴露原始文件时继续沿用最小示例。
+
 先阅读[最小插件说明](../plugins/sample/README.md)。通常只需从这些文件开始：
 
 | 文件 | 作者负责的内容 |
@@ -103,7 +105,7 @@ Worker 安装显示后台变更进度，完成后再创建实例。若插件声�
 - **文件修改时间：** 建议提供每个最终表示的稳定`info.modifiedAt`，不要在每次list/stat中改成当前时间。增删其他歌曲不应改变此文件的时间；缺失时宿主使用目录内容时间，目录实际变化会影响依赖mtime的挂载与同步缓存。
 - **文件描述：** 能确认时，在文件条目提供完整 `Entry.info`，与 `stat`、`open` 的内容身份、大小和媒体类型一致。无法确认时省略整个 `info`，不能填写猜测大小或把技术失败当成没有播放权限。示例的 WAV 描述来自已知实际字节。
 - **可选延迟准备：** 需要先发布完整清单时可显式返回 `Entry.deferredInfo: true`，单文件stat按需提供准确描述；宿主设置 `ctx.fileInfo: 'required'` 的分页准备调用中，每个文件必须返回完整info或明确故障。使用此能力须声明API至少0.1.8，详见[两阶段文件合同](architecture/plugin-interface.md#稳定身份分页与目录)。旧插件可保持现有实时stat，不需要增加标签方法。
-- **补标签可选：** 可以透传原文件，也可以在插件中自带实现或选用第三方/共用工具；没有强制的标签方法或核心音乐字段。处理后的描述和 Range 必须对应最终字节，核心不会再补写一遍。依赖由插件作者打包。
+- **文件表示**可透传、由插件自行处理或委托宿主。大小、内容身份和 Range 始终对应最终字节。
 - **读取与取消：** 用 `ctx.fetch` 和 `ctx.signal` 请求来源；返回原生可取消流并保留背压。只返回实际提供的范围，检查 `expectedContentId`，不要为模拟范围下载整曲或在已开始的响应中换文件。来源流被取消时应停止真正的上游工作。
 - **实例状态：** 配置和私有状态来自当前 `ctx`。不要把 Cookie、令牌或实例设置存在共享模块变量中；通过结果的 `nextPrivateState` 提议保存。已确认凭据变化后，即使后续业务失败，也可以提出该状态；宿主负责按实例和版本提交，页面只接收公开结果。
 - **可选缓存：** 使用 `ctx.cache` 可在宿主保存小 JSON 资料和表示计划，与授权状态分开；需要它的插件声明 API 至少 0.1.6。资料可以设置 `expiresAt`，已发布文件使用的不可变计划不应随短 TTL 消失。API0.1.9另提供可选`putIfAbsent`，用于并发首读时原子固定永久计划；使用独立键，后续通过返回值读取胜出的计划。普通`put`仍可覆盖同名键，插件应自行区分用途。

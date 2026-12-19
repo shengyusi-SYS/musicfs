@@ -50,7 +50,8 @@ Open `http://127.0.0.1:5173/`. Vite proxies requests to the test backend. This d
 | Management HTTP and read-only DAV | `src/transport`; [API reference](management-api.md) |
 | Desktop listeners, tray and mounts | `src/hosts/desktop`, `native/desktop` |
 | Worker, D1 and plugin publication | `src/hosts/worker`, `src/worker.ts` |
-| Public plugin API and minimal sample | `packages/plugin-api`, `plugins/sample` |
+| Public plugin API, author helpers and minimal sample | `packages/plugin-api`, `plugins/sample` |
+| [Optional audio service](music-plugin.md) | `packages/audio-tags`, composed by both hosts |
 
 Dependencies flow `library → sources → extensions`. Plugins use public types; hosts adapt storage and execution from outside the core. [Architecture](architecture.md)
 

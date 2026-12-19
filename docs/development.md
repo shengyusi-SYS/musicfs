@@ -50,7 +50,8 @@ bun run dev:web
 | 管理 HTTP、只读 DAV | `src/transport`；[API](management-api.md) |
 | 桌面监听、托盘、挂载 | `src/hosts/desktop`、`native/desktop` |
 | Worker、D1、插件发布 | `src/hosts/worker`、`src/worker.ts` |
-| 公开插件接口与最小示例 | `packages/plugin-api`、`plugins/sample` |
+| 公开插件接口、作者工具与最小示例 | `packages/plugin-api`、`plugins/sample` |
+| [可选音乐文件服务](music-plugin.md) | `packages/audio-tags`，由桌面和 Worker 装配 |
 
 核心单向依赖 `library → sources → extensions`，插件通过公开类型接入，宿主从外侧适配存储和执行。更多分工见[架构](architecture/README.md)。数据库结构变更新增迁移，保留已应用文件；SQLite/D1 语义同时核对。
 

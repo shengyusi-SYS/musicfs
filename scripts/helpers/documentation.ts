@@ -7,9 +7,9 @@ type Audience = 'desktop' | 'worker' | 'author';
 /** Preserve source-relative guide paths; advanced references point to the source package. */
 export async function writePackageDocumentation(directory: string, audience: Audience) {
   const guides = audience === 'author'
-    ? ['plugin-authoring', 'architecture/plugin-interface', 'architecture/i18n']
+    ? ['plugin-authoring', 'music-plugin', 'architecture/plugin-interface', 'architecture/i18n']
     : ['user-guide', 'clients', 'desktop', 'headless', 'worker'];
-  const english = audience === 'author' ? ['plugin-authoring', 'plugin-interface'] : guides;
+  const english = audience === 'author' ? ['plugin-authoring', 'music-plugin', 'plugin-interface'] : guides;
   const files = [...guides.map(name => `docs/${name}.md`), ...english.map(name => `docs/en/${name}.md`)];
   for (const file of files) {
     const destination = join(directory, file);

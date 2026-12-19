@@ -41,6 +41,7 @@
     "@hono/bun": "1.0.1",
     "@logtape/file": "2.4.1",
     "@logtape/logtape": "2.4.1",
+    "@musicfs/audio-tags": "workspace:*",
     "@musicfs/plugin-api": "workspace:*",
     "@rjsf/antd": "6.11.0",
     "@rjsf/core": "6.11.0",
@@ -91,6 +92,7 @@
     "dependency-cruiser": "18.6.0",
     "fflate": "0.8.3",
     "miniflare": "4.20260730.0",
+    "music-metadata": "12.2.3",
     "playwright-core": "1.61.1",
     "typescript": "6.0.3",
     "vite": "8.3.4"

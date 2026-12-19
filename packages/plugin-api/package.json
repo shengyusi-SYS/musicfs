@@ -1,10 +1,12 @@
 {
   "name": "@musicfs/plugin-api",
-  "version": "0.1.12-dev.0",
+  "version": "0.1.13-dev.0",
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./music": "./src/music.ts",
+    "./source": "./src/source.ts"
   },
   "license": "GPL-3.0-only"
 }

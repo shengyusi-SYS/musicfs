@@ -2,7 +2,11 @@ module.exports = {
   forbidden: [
     { name: 'no-cycles', severity: 'error', from: {}, to: { circular: true } },
     { name: 'plugin-contract-independent', severity: 'error',
-      from: { path: '^packages/plugin-api/' }, to: { path: '^(src|plugins)/|node_modules/|^(node:|bun:)' } },
+      from: { path: '^packages/plugin-api/' }, to: { path: '^(src|plugins)/|^packages/(?!plugin-api/)|node_modules/|^(node:|bun:)' } },
+    { name: 'audio-service-is-host-independent', severity: 'error',
+      from: { path: '^packages/audio-tags/' }, to: { path: '^(src|plugins)/' } },
+    { name: 'only-hosts-compose-the-audio-service', severity: 'error',
+      from: { path: '^(src/(?!hosts/)|plugins/)' }, to: { path: '^packages/audio-tags/|node_modules/node-taglib-sharp/' } },
     { name: 'plugins-use-public-contract', severity: 'error',
       from: { path: '^plugins/' }, to: { path: '^src/' } },
     { name: 'host-loads-archives-only', severity: 'error',

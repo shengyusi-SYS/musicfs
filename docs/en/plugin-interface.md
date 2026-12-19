@@ -2,7 +2,7 @@
 
 [简体中文](../architecture/plugin-interface.md)
 
-This is the current API 0.1.12 contract. Exact serializable types are in [plugin-api](../../packages/plugin-api/src/index.ts), included in the author kit. Start-to-finish instructions are in the [author guide](plugin-authoring.md).
+This is the current API 0.1.13 contract. Exact serializable types are in [plugin-api](../../packages/plugin-api/src/index.ts), included in the author kit. Start-to-finish instructions are in the [author guide](plugin-authoring.md).
 
 ## Package and entry
 
@@ -10,7 +10,7 @@ A ZIP contains `manifest.json`, prebuilt ESM entries, bundled dependencies, conf
 
 Default-export a `SourcePlugin`. Required methods are `validateConfig`, `roots`, `list`, `stat` and `open`. Authentication, renewal, migration, caching, naming and metadata refresh are optional. A plain file source does not need accounts or music-specific fields.
 
-Use type-only public API imports and bundle runtime dependencies. Desktop and Worker entries may differ, but must implement the same source semantics. Host-specific process or filesystem dependencies belong only in the appropriate entry.
+Use `@musicfs/plugin-api` for types. Bundle the helpers you import from `@musicfs/plugin-api/source` or `@musicfs/plugin-api/music` with your provider dependencies. Desktop and Worker entries may differ, but must implement the same source semantics. Host-specific process or filesystem dependencies belong only in the appropriate entry.
 
 ## Configuration and display
 
@@ -24,7 +24,7 @@ Finite `ui` hints expose root property ordering and `password`, `textarea` or `u
 
 `Context` supplies `instanceId`, current `config`, `privateState`, `fetch` and `signal`, plus optional cache, preparation and work-budget hints. Use the provided cancellation signal for real upstream work.
 
-Methods return `Outcome<T>`: `{ok:true,value}` or `{ok:false,error}`, optionally with a complete `nextPrivateState`. A confirmed credential change can be proposed even if later content work fails. The host owns conditional persistence; private state never appears in management responses.
+The optional [`sourceRunner`](../../packages/plugin-api/src/source.ts) creates a client per call and returns changed session data even after a later read fails. Methods return `Outcome<T>` as `{ok:true,value}` or `{ok:false,error}`, optionally with a complete `nextPrivateState`. A confirmed credential change can be proposed even if later content work fails. The host owns conditional persistence; private state never appears in management responses.
 
 ## Stable identities and pagination
 
@@ -62,6 +62,10 @@ The host normalizes client ranges and checks returned identity, length and inter
 Preserve native stream backpressure and cancellation. Propagate late upstream errors as stream errors rather than normal EOF. Do not buffer an entire song just to emulate a range or discover its length.
 
 Tagging is optional and plugin-owned. Passing through, bundling a tagger or using the common audio tool all produce the same final-byte contract. A plugin may reserve a legal final layout and fill tags at first read if every read of that published identity uses one persistently fixed plan. Example-specific padding budgets are not a core requirement.
+
+## Optional music files
+
+Use the original file, provide your own tags or use the [host audio service](music-plugin.md). Plugins that require `ctx.audio` declare `"apiRange": ">=0.1.13 <0.2.0"`. The service owns tag encoding, cached layouts and range mapping. The plugin chooses the actual media and maps source metadata. A file with a known final size can advertise `info` and freeze its representation on first open. Every subsequent read of the same content ID must use those bytes.
 
 ## Authentication and private state
 

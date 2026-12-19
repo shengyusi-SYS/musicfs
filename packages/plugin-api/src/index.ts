@@ -49,6 +49,8 @@ export interface Context {
   metadataRefresh?: string;
   /** Optional host storage for small, serializable plugin data, isolated to this source revision. */
   cache?: PluginCache;
+  /** Optional MusicFS audio service. Pass the effective context so scoped fetch budgets cover artwork too. */
+  audio?: (ctx: Context, adapter: AudioAdapter) => AudioFiles;
   /** Optional host work allowance for this invocation; plugins may checkpoint before starting more work. */
   workBudget?: { readonly remaining: number };
 }
@@ -137,4 +139,59 @@ export interface SourcePlugin {
   migrateState?(input: { fromVersion: number; state: Json; config: Json }): Json;
   /** Pure validation of the target state against its candidate configuration. */
   validateState?(input: { config: Json; state: Json }): boolean;
+}
+export type AudioFormat = 'mp3' | 'flac' | 'ape' | 'm4a';
+export type AudioTags = {
+  title?: string;
+  artists?: string[];
+  album?: string;
+  albumArtists?: string[];
+  date?: string;
+  track?: { number: number; total?: number };
+  disc?: { number: number; total?: number };
+  cover?: { mimeType: string; data: Uint8Array; description?: string };
+  lyrics?: { original?: string; translation?: string; romanization?: string };
+};
+export type ReadRange = ((range: ByteRange, signal: AbortSignal) => Promise<ReadResult>) & {
+  /** Optional preparation optimization. Results correspond to the requested closed ranges in order. */
+  readMany?: (ranges: readonly ByteRange[], signal: AbortSignal) => Promise<ReadResult[]>;
+};
+
+/** Durable identity and catalogue facts. Never include a temporary playback URL. */
+export interface AudioTrack {
+  source: Json;
+  sourceInfo: FileInfo;
+  format: AudioFormat;
+  facts: Json;
+}
+export interface AudioAssets {
+  /** Expiry of every dependency read here is inherited by the prepared file. */
+  get<T extends Json>(key: string, load: () => Promise<T>): Promise<T>;
+  /** Supply native lyrics and/or one cover URL. The host caches, fetches and joins the assets. */
+  artworkAndLyrics(input: {
+    cover?: { key: string; url: string };
+    lyrics?: { key: string; load: () => Promise<NonNullable<AudioTags['lyrics']>> };
+  }): Promise<Pick<AudioTags, 'cover' | 'lyrics'>>;
+}
+export interface AudioAdapter {
+  /** The source validates its own durable reference before creating a reader. */
+  read(source: Json, info: FileInfo): ReadRange;
+  tags(facts: Json, assets: AudioAssets): Promise<AudioTags>;
+  /** Required only for lazy files. Derive the exact upstream facts without fetching the audio. */
+  describe?(source: Json): Pick<AudioTrack, 'sourceInfo' | 'format'>;
+}
+export type AudioFile = { fileRef: string; info?: FileInfo };
+export type PreparedFile = { fileRef: string; info: FileInfo };
+export interface AudioCandidate {
+  /** Available for a cache hit or a lazy catalogue entry. */
+  file?: AudioFile;
+  /** A temporary reader may reuse a location just resolved by the platform. */
+  prepare(reader?: ReadRange): Promise<PreparedFile>;
+}
+export interface AudioFiles {
+  /** One batched lookup in input order. Lazy entries are ready for listing without an origin read. */
+  lookup(tracks: AudioTrack[], options?: { lazy?: { id: string; modifiedAt: string } | true; parallelAssets?: boolean }): Promise<AudioCandidate[]>;
+  /** Undefined means the source owns the reference, e.g. a raw file from an earlier release. */
+  stat(fileRef: string): Promise<FileInfo | undefined>;
+  open(fileRef: string, request: ReadRequest): Promise<ReadResult | undefined>;
 }

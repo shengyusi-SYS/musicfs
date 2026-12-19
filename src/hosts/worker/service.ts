@@ -1,3 +1,4 @@
+import { createAudioFiles } from '@musicfs/audio-tags';
 import { Hono } from 'hono';
 import type { D1Database } from '@cloudflare/workers-types';
 import type { PluginChange } from '../../contracts/plugin-changes';
@@ -28,7 +29,7 @@ export function createWorkerRuntime(db: D1Database, registrations: RegisteredPlu
   const registry = createWorkerRegistry(store, registrations);
   // A shared adaptive plugin algorithm can spend more items on cache hits.
   // Reserve room for source checks and the atomic refresh checkpoint under Free's 50-query ceiling.
-  const sources = observeSources(createSources(store, registry, observeFetch(fetch, 'source'), Date.now, { cacheQueries: 32, requests: 50 }));
+  const sources = observeSources(createSources(store, registry, observeFetch(fetch, 'source'), Date.now, { cacheQueries: 32, requests: 50, audio: createAudioFiles }));
   const library = createLibrary(sources, store, undefined, { execution: 'deferred', sha256 });
   return { store, sources, library };
 }
