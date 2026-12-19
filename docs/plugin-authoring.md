@@ -37,7 +37,7 @@ Set-Location "$env:TEMP/musicfs-author-demo"
 bun install --frozen-lockfile
 ```
 
-`@musicfs/plugin-api` 当前是随包提供的私有本地包，**尚未发布到 npm**。作者包通过 `file:./packages/plugin-api` 使用它，请保留整个 `packages/plugin-api/`，不要替换成从 npm 安装同名包。Ajv、zip.js、TypeScript 和 Bun 类型由作者包自己的锁文件固定，不需要复制 MusicFS 的 WebUI 或运行依赖。
+`@musicfs/plugin-api` 随作者包提供，通过 `file:./packages/plugin-api` 引用，尚未发布到 npm。请保留 `packages/plugin-api/`、`bun.lock` 和 `bunfig.toml`，让依赖版本和安装布局与示例构建一致。
 
 ## 修改身份并构建
 

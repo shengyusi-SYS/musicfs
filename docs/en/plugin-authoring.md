@@ -37,7 +37,7 @@ Use the Bun version fixed in the kit, currently 1.4.3:
 bun install --frozen-lockfile
 ```
 
-`@musicfs/plugin-api` is supplied through `file:./packages/plugin-api`; it is not published on npm. Keep that directory. The kit has its own small lockfile for the builder, rather than the application's WebUI and platform SDK dependencies.
+The kit includes `@musicfs/plugin-api` through `file:./packages/plugin-api`. It is not published on npm. Keep `packages/plugin-api/`, `bun.lock` and `bunfig.toml` so dependency versions and layout match the sample build.
 
 ## Set the identity and build
 

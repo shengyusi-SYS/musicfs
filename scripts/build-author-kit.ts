@@ -30,9 +30,11 @@ export async function buildAuthorKit(): Promise<string> {
     strict: true, noUncheckedIndexedAccess: true, exactOptionalPropertyTypes: true,
     verbatimModuleSyntax: true, resolveJsonModule: true, skipLibCheck: true, noEmit: true
   }, include: ['packages', 'plugins', 'scripts'] }, null, 2) + '\n');
+  // Match the workspace layout so Bun emits the same module paths in both sample bundles.
+  await Bun.write(join(directory, 'bunfig.toml'), '[install]\nlinker = "isolated"\n');
   await Bun.write(join(directory, '.gitignore'), 'node_modules/\ndist/\nplugins/sample/generated-config.mjs\n');
   await writePackageDocumentation(directory, 'author');
-  // A separate minimal lockfile avoids shipping the application's WebUI/SDK dependencies to authors.
+  // Only the sample and its build tools belong in the author kit's lockfile.
   const lock = Bun.spawn([process.execPath, 'install', '--lockfile-only', '--ignore-scripts', '--prefer-offline'], {
     cwd: directory, stdout: 'pipe', stderr: 'pipe'
   });
