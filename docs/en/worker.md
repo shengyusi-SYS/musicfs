@@ -53,7 +53,7 @@ Adding the workflow may trigger a Cloudflare build of the old code. Continue wit
 
 ## Deploy a release archive
 
-Prepare a Cloudflare account, Bun and Wrangler, then extract the Worker release. To generate the directory from source, run `bun run build` and `bun run build:worker`.
+Prepare a Cloudflare account, Bun and Wrangler, then extract the Worker release. To generate the directory from source, run `bun run build` and `bun run build:worker dist/plugins/org.musicfs.sample.zip`.
 
 In the extracted Worker directory:
 
@@ -90,12 +90,10 @@ Open the HTTPS URL in the deployment result, or select your Worker in the Cloudf
 
 1. On the first visit, enter the `ADMIN_TOKEN` you chose during deployment and select **Connect**. There is no shared default token.
 2. Optionally create a username and password in **Settings → Login account**. Use them for future visits with **Remember me**. `ADMIN_TOKEN` remains available for account recovery.
-3. In **Library**, choose **Install plugin** to import a source plugin.
-   - For a browser deployment, choose **Download URL**. Replace `your-domain` with your Worker's domain in one of these links, paste it and click **Continue**.
-     - NetEase Cloud Music `https://your-domain/plugin-packages/org.musicfs.netease.zip`
-     - QQ Music `https://your-domain/plugin-packages/org.musicfs.qq.zip`
-   - For a Worker release archive, choose **Local file** and drop in a plugin ZIP from its `plugin-packages/` directory.
-4. Select **Install and add source**, choose the audio quality and click **Add & sign in**. Follow the provider's sign-in steps. [Browse and arrange music](user-guide.md#browse-and-arrange)
+3. In **Library**, choose **Install plugin**. Upload a ZIP from the plugin author or paste a direct ZIP link under **Download URL**. Get platform plugins such as NetEase Cloud Music and QQ Music separately.
+   - To try the minimal sample after a browser deployment, replace `your-domain` in `https://your-domain/plugin-packages/org.musicfs.sample.zip` with your Worker’s domain.
+   - For a Worker release archive, the sample ZIP is in `plugin-packages/`.
+4. Select **Install and add source**, choose settings and follow the sign-in prompts. For the sample, enter a folder name and select **Add source**. [Browse and arrange music](user-guide.md#browse-and-arrange)
 5. Click **Connect a player**. Under **WebDAV players**, choose **Scan to import**, or select **Show credentials** and copy the URL, username and password. The player address ends in `/dav/`, for example `https://musicfs.your-subdomain.workers.dev/dav/`.
 
 Cloud hosting uses separate paths on the same HTTPS domain for management and WebDAV, each with its own credentials. Desktop LAN switches and local port settings are not needed.

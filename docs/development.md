@@ -50,7 +50,7 @@ bun run dev:web
 | 管理 HTTP、只读 DAV | `src/transport`；[API](management-api.md) |
 | 桌面监听、托盘、挂载 | `src/hosts/desktop`、`native/desktop` |
 | Worker、D1、插件发布 | `src/hosts/worker`、`src/worker.ts` |
-| 插件类型、示例和标签工具 | `packages/plugin-api`、`plugins`、`packages/audio-tags` |
+| 公开插件接口与最小示例 | `packages/plugin-api`、`plugins/sample` |
 
 核心单向依赖 `library → sources → extensions`，插件通过公开类型接入，宿主从外侧适配存储和执行。更多分工见[架构](architecture/README.md)。数据库结构变更新增迁移，保留已应用文件；SQLite/D1 语义同时核对。
 
@@ -65,7 +65,9 @@ bun run check:i18n
 bun test tests/你的相关测试.test.ts
 ```
 
-完整离线检查用 `bun run check`，它会先构建三个示例插件，再检查类型、边界、词典和测试。浏览器改动另走一次真实操作，核对中英文、导航和未保存输入。专项探针、真实来源及播放器验证见[验证参考](development-reference.md)，按受影响链路选择即可。
+完整离线检查用 `bun run check`，它会先构建最小示例插件，再检查类型、边界、词典和测试。浏览器改动另走一次真实操作，核对中英文、导航和未保存输入。专项探针、真实来源及播放器验证见[验证参考](development-reference.md)，按受影响链路选择即可。
+
+本体只维护公开接口、作者工具和最小示例。平台插件在各自仓库构建，日常开发本体无需克隆它们。修改插件合同或加载方式后，运行 `bun run probe:plugins /path/to/plugin.zip`。它接受多个双宿主 ZIP，在临时桌面服务安装并重启，再由本地 workerd 加载这些模块，比对两端配置。
 
 验收音乐库时，首次运行 `bunx playwright-core install chromium --only-shell` 安装无头浏览器，再运行 `bun run probe:ui`。它构建页面和示例插件，用独立的临时桌面服务完成首次添加、拖拽、撤销重做、保存和重载，截图在 `dist/ui-acceptance/sample/`。无需真实音乐账号。
 
@@ -77,7 +79,7 @@ bun test tests/你的相关测试.test.ts
 bun run build:desktop -- --target linux-x64
 ```
 
-支持的目标为 `windows-x64`、`linux-x64`、`macos-x64`、`macos-arm64`。默认构建当前系统目标；交叉构建仍需对应原生链接环境。脚本构建页面、原生辅助程序、rclone 和三个插件，输出 `dist/desktop/<目标>/`。首次可能下载固定版本的构建材料。
+支持的目标为 `windows-x64`、`linux-x64`、`macos-x64`、`macos-arm64`。默认构建当前系统目标；交叉构建仍需对应原生链接环境。脚本构建页面、原生辅助程序、rclone 和最小示例，输出 `dist/desktop/<目标>/`。首次可能下载固定版本的构建材料。
 
 测试完整桌面后台时，运行该目录的程序，并用 `--data /tmp/musicfs-dev` 隔离数据、`--no-integration` 关闭托盘与系统自启。要看启动地址可加 `--no-open`。CLI 和远程运行见[远程指南](headless.md)。
 
@@ -105,7 +107,7 @@ bun run version:set 0.1.0-dev.32
 ```sh
 bun run build:desktop -- --target windows-x64
 bun run build:desktop -- --target linux-x64 --skip-web
-bun run build:worker dist/plugins/org.musicfs.sample.zip dist/plugins/org.musicfs.qq.zip dist/netease/org.musicfs.netease.zip
+bun run build:worker dist/plugins/org.musicfs.sample.zip
 bun run build:author-kit
 bun run package:release -- --targets windows-x64,linux-x64
 ```
@@ -122,7 +124,7 @@ bun run package:release -- --targets windows-x64,linux-x64
 
 ## GitHub 自动发行
 
-[Build and release](../.github/workflows/release.yml) 在 GitHub 上构建 Windows x64、Linux x64、Worker、插件作者包、源码包和三个示例插件。
+[Build and release](../.github/workflows/release.yml) 在 GitHub 上构建 Windows x64、Linux x64、Worker、插件作者包、源码包和最小示例插件。
 
 - 试构建：进入仓库 **Actions → Build and release → Run workflow**，选择分支。完成后从该次运行的 **Artifacts** 下载整套包，保留 7 天。
 - 发布：用 `version:set` 更新版本，再提交并推送同名的 `v` 前缀标签。例如版本为 `0.1.0-dev.32` 时：
@@ -139,7 +141,7 @@ git push origin v0.1.0-dev.32
 
 workflow 使用内置 `GITHUB_TOKEN`，无需新增密钥。构建在一个 Linux runner 内完成，缓存依赖和工具；Windows 原生辅助程序使用 MinGW 交叉编译。完整离线检查使用 `bun run check`，不调用音乐平台或部署 Cloudflare。macOS 仍按上面的源码构建入口使用。
 
-GitHub 附件不保留子目录，所以自动发行采用 `--flat-plugins`，将独立插件 ZIP 放在发行目录根部，清单和 `SHA256SUMS` 同步使用这些文件名。本地默认仍放在 `plugins/` 中。下载同一版本的全部附件后，可直接运行 `sha256sum -c SHA256SUMS`。
+GitHub 附件不保留子目录，所以自动发行采用 `--flat-plugins`，将最小示例 ZIP 放在发行目录根部，清单和 `SHA256SUMS` 同步使用这些文件名。本地默认仍放在 `plugins/` 中。下载同一版本的全部附件后，可直接运行 `sha256sum -c SHA256SUMS`。
 
 ## 从源码发行包构建
 

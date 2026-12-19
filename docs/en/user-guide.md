@@ -22,11 +22,11 @@ To manage the desktop app from a phone, connect to the same network, allow **LAN
 
 ## Add a music source
 
-1. On your first visit to **Library**, select a music source. The desktop app installs the bundled plugin as needed. For another account, click **Add source** beside **Music sources** in the sidebar.
-2. Check the display name and choose settings such as audio quality. For QQ Music, choose the QQ or WeChat sign-in method that holds your music.
-3. Select **Add & sign in** and scan the QR code or follow the other sign-in steps. The source opens automatically. For plugins that need no sign-in, choose **Add source**.
+1. In **Library**, select **Install plugin**. If you already have sources, click **Add source** beside **Music sources** first. To reuse an installed plugin, select it and skip to step 3.
+2. Drop in the ZIP from the plugin author, or paste a ZIP link under **Download URL** and click **Continue**. Check the name and version, then select **Install and add source**.
+3. Check the display name and choose settings such as audio quality. Select **Add & sign in** and follow the prompts, or **Add source** if no sign-in is required.
 
-**On a Worker or for other plugins**, choose **Install plugin** on the source picker. Drop in a plugin ZIP, or paste its link under **Download URL** and click **Continue**. Check the name and version, select **Install and add source**, then follow step 2 above. [Worker example plugins](worker.md#access-and-credentials)
+Desktop includes just **Minimal audio source**. Choose it and enter a folder name to try `440 Hz.wav`. [Try the sample on a Worker](worker.md#access-and-credentials). NetEase Cloud Music and QQ Music each require a separate plugin ZIP.
 
 Each source can have its own account and quality settings. Select a source to change its **Settings**. Use **…** to sign in, sign out or delete that source. Signing out keeps its settings and folders.
 
@@ -89,7 +89,7 @@ To fetch covers, lyrics and other music information again, use **Refresh music m
 | WebDAV players → WebDAV read cache | Shared fragments for direct desktop WebDAV clients |
 | Source settings | Metadata retention offered by that plugin |
 
-Local mount listings default to one year; remote listings to one month. Local content changes refresh the affected mount listing. Audio fragments and example-plugin metadata default to one year, subject to capacity limits. Existing custom retention choices are preserved on upgrade.
+Local mount listings default to one year; remote listings to one month. Local content changes refresh the affected mount listing. Audio fragments default to one year, subject to capacity limits. Each plugin controls its own metadata retention. Existing custom retention choices are preserved on upgrade.
 
 A capacity of 0 stops new audio caching; an age of 0 disables age-based eviction. Changing or clearing an active mount's cache remounts it normally. Changing metadata retention affects future fetches; use the metadata refresh action when you want new data now. Download or copy complete files for offline use.
 

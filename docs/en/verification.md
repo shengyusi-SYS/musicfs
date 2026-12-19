@@ -18,20 +18,11 @@ This page summarizes representative checks. Development checks and specialist pr
 
 The [Playwright walkthrough](development.md#check-changes) uses Chromium with a local desktop service and bundled sample plugin. It checks installation, drag and drop, undo and redo, saving and reloading. A two-source fixture covered selection, shortcut navigation, both languages and narrow screens. Account changes, failed saves and device-specific UI states used simulated responses.
 
-## Sources and audio metadata
+## Plugins and audio
 
-The NetEase and QQ examples have real QR authorization, session persistence and limited content-read evidence. Login channels, content, quality and playback rights belong to the provider. Natural real-account renewal windows remain unverified.
+The minimal sample exercises installation, configuration, browsing and range reads with `440 Hz.wav`. The [external ZIP check](development.md) covers desktop installation and restart, then local Worker loading with a seeded D1 installation record. Cloud publication is a separate check.
 
-| Format | Existing implementation and evidence | Scope |
-|---|---|---|
-| MP3 | Real songs from both examples, tag parsing, full and range reads | Basic metadata, artwork and lyrics depend on source data. |
-| FLAC | Generated tag fixtures, segment reads and Windows / WSL lazy mounts | Not every real provider file has been tested. |
-| M4A | Ordinary front/end `moov`, local Worker/DAV and Windows / WSL lazy mounts | Fragmented MP4 and other special layouts are unsupported. |
-| APE | Structural fixtures, an official small sample and WSL read experiments | Real QQ APE and Windows lazy mounts remain unverified. The NetEase example does not export APE. |
-
-NetEase MP3, FLAC and M4A use an exact reserved representation so directories can appear before per-song tagging. Exported files include padding, normally adding 1MiB. Metadata exceeding the budget requires a refreshed exact representation. QQ still prepares files while paging. See the [tagging design, Chinese](../architecture/audio-tags.md) and [format toolkit](../../packages/audio-tags/README.md).
-
-Existing lyric timing, translations and romanization are preserved. Embedded fields and player presentation are separate: synchronized lyrics and similar displays depend on the player.
+See each plugin for sign-in, quality, formats and tagging support. Artwork and synchronized lyrics also depend on your player.
 
 ## Clients and cache
 

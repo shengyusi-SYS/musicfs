@@ -47,7 +47,7 @@ OpenList then holds the credentials and proxies audio for browsing, playback and
 
 ## Scanning, scraping and offline files
 
-Folders load on demand. With the NetEase example, MP3, FLAC and M4A listings are ready to connect after loading; metadata is added on the first track read. Other sources or formats may show **Prepare files** first; finish that step before scanning. A scanner reading every track's tags still prepares each track on its first read.
+Folders load on demand. If you see **Prepare files**, complete that step before scanning. Some plugins can list files immediately and fetch metadata when your player reads each track.
 
 Scanners can read embedded titles, artists, albums, covers and lyrics. Display of synchronized lyrics, translations and multiple artists depends on the player. Preview custom names in a source or folder's **Settings → File naming**.
 

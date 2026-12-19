@@ -53,7 +53,7 @@ Worker 版通过 HTTPS 提供同一套音乐库、管理页面和 WebDAV。可�
 
 ## 用发行包部署
 
-准备 Cloudflare 账号、Bun 和 Wrangler。解压 Worker 发行包；从源码生成发行目录可运行 `bun run build` 和 `bun run build:worker`。
+准备 Cloudflare 账号、Bun 和 Wrangler。解压 Worker 发行包；从源码生成发行目录可运行 `bun run build` 和 `bun run build:worker dist/plugins/org.musicfs.sample.zip`。
 
 在解压的 Worker 目录中执行：
 
@@ -90,12 +90,10 @@ bunx wrangler@4.119.0 deploy --secrets-file /absolute/path/to/musicfs-secrets.js
 
 1. 首次打开，在「管理令牌」中输入部署时自行设置的 `ADMIN_TOKEN`，点击「连接」。没有项目统一的默认口令。
 2. 在「设置 → 登录账号」按需设置用户名和密码。以后可以直接用账号密码登录，并勾选「记住登录」；`ADMIN_TOKEN` 仍可用于找回账号。
-3. 在「音乐库」点「安装插件」，手动导入一个来源插件。
-   - 一键部署时，选「下载链接」，将下方地址中的域名换成自己的 Worker 域名，粘贴后点「继续」。
-     - 网易云音乐 `https://你的域名/plugin-packages/org.musicfs.netease.zip`
-     - QQ 音乐 `https://你的域名/plugin-packages/org.musicfs.qq.zip`
-   - 使用 Worker 发行包时，选「本地文件」，拖入包内 `plugin-packages/` 下的插件 ZIP。
-4. 点「安装并添加来源」，选择音质，点「添加并登录」，按提示登录音乐平台。[浏览和整理音乐](user-guide.md#浏览和整理音乐)
+3. 在「音乐库」点「安装插件」，上传作者提供的 ZIP，或选「下载链接」粘贴 ZIP 地址。网易云音乐、QQ 音乐等平台插件需另行获取。
+   - 试用最小示例时，一键部署用户可填 `https://你的域名/plugin-packages/org.musicfs.sample.zip`，将域名换成自己的 Worker 域名。
+   - 使用 Worker 发行包时，示例位于包内 `plugin-packages/` 目录。
+4. 点「安装并添加来源」，填写设置，按提示登录。最小示例只需填写目录名称并点「添加来源」。[浏览和整理音乐](user-guide.md#浏览和整理音乐)
 5. 点击「连接播放器」，在「WebDAV 播放器」中选择「扫码导入」，或点「查看账号密码」复制地址、用户名和密码。播放器地址是同一域名下的 `/dav/`，例如 `https://musicfs.你的子域.workers.dev/dav/`。
 
 云端通过同一 HTTPS 域名的不同路径提供管理与 WebDAV，分别校验凭据；无需桌面版的局域网开关或本地端口设置。

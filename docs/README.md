@@ -15,7 +15,7 @@
 
 [作者指南](plugin-authoring.md) → [公开接口](architecture/plugin-interface.md) → [类型定义](../packages/plugin-api/src/index.ts)
 
-示例插件在 `plugins/`，可选音频标签工具在 `packages/audio-tags/`。
+[本体与插件分工](adr/0008-separate-plugin-repositories.md) · [最小示例](../plugins/sample/README.md)
 
 ## 开发主程序
 

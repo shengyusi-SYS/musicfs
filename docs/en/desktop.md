@@ -74,7 +74,7 @@ Quit normally and copy the entire data directory to back up accounts, plugins, f
 | Management page was closed | Run the app again or double-click the Windows tray icon |
 | Mount fails | Read its error, check WinFsp/FUSE and the chosen location, then remount |
 | Another device cannot connect | Check the relevant entry's LAN setting and reachable address |
-| Source needs sign-in | Sign in to that source again; QQ and WeChat may hold different libraries |
+| Source needs sign-in | Sign in again with the same method and account |
 | Startup fails | Inspect `startup.log` and `launcher.log` in the data directory |
 | WebDAV or background reads fail | Inspect `logs/musicfs.log` and match the error ID when available |
 | Mount reads fail | Inspect `mounts/rclone.log` in the data directory |

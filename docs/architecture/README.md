@@ -2,7 +2,7 @@
 
 [English](../en/architecture.md)
 
-MusicFS 是插件式只读音乐文件服务，桌面与 Worker 独立部署、共用核心和 WebUI。网易云与 QQ 是示例插件，来源专属能力不进入核心。用户结果以[统一需求](../requirements.md)为准，名词见[术语](../glossary.md)，结构与时序见[图表](diagrams.md)。本页描述现行职责，实际版本和通过范围查[发行页](../release.md)及[验收台账](../verification.md)。
+MusicFS 是插件式只读音乐文件服务，桌面与 Worker 独立部署、共用核心和 WebUI。本体随附最小示例，平台适配及其依赖由[独立插件仓库](../adr/0008-separate-plugin-repositories.md)维护。用户结果以[统一需求](../requirements.md)为准，名词见[术语](../glossary.md)，结构与时序见[图表](diagrams.md)。本页描述现行职责，实际版本和通过范围查[发行页](../release.md)及[验收台账](../verification.md)。
 
 ## 领域划分与所有权
 
@@ -28,7 +28,7 @@ MusicFS 是插件式只读音乐文件服务，桌面与 Worker 独立部署、�
 | 跨领域用例 | `application/change-plugin.ts`：冻结输入、候选迁移和整体激活 |
 | 领域 | `core/extensions`、`core/sources`、`core/library`：各自状态和行为 |
 | 公开合同 | `packages/plugin-api`：可序列化数据、配置/认证/目录/读取及错误语义 |
-| 可选格式工具 | `packages/audio-tags`：插件选用的标签编码与区段读取，核心不依赖 |
+| 作者工具与最小示例 | `scripts/build-plugin.ts` 与 `plugins/sample`，提供独立作者包和可安装的测试音 ZIP |
 | 基础设施与宿主 | `infrastructure`、`hosts/desktop`、`hosts/worker`：存储、加载/发布、系统适配 |
 | 装配入口 | `desktop.ts`、`worker.ts`：选择 Adapter，不解释来源业务 |
 
@@ -48,7 +48,7 @@ WebDAV 与上下游 IO 的日志归宿主和适配边界，领域不依赖日志
 
 `open` 接受期望内容身份和范围，返回相同表示的实际范围与 Web Stream。核心核对身份、长度和来源代际；协议层处理条件、Range 与响应，不能把上游完整响应伪装为部分响应。流保留背压和取消，不缓冲整曲。
 
-插件可声明 `deferredInfo`，在批量准确属性请求时复用 `file-info` 持久任务；旧插件省略信息则保留实时 stat。网易云预留表示直接发布准确大小，目录/HEAD 不补标签，GET 才准备单文件；QQ 保持分页准备。预留预算、格式与超预算行为见[可选补标签](audio-tags.md)，来源请求及粒度见[刷新性能设计](refresh-performance.md)。
+插件可在目录页提供完整 `Entry.info`，也可声明 `deferredInfo`，由批量属性请求触发 `file-info` 持久任务。旧插件省略信息时仍走实时 stat。补标签和准备时机由插件选择，公开描述始终对应最终文件。[刷新与按需读取](refresh-performance.md)
 
 ## 状态与持久提交
 
@@ -66,7 +66,7 @@ WebDAV 与上下游 IO 的日志归宿主和适配边界，领域不依赖日志
 
 插件实例配置通过 JSON Schema 和有限 UI 数据声明；前端 RJSF/Ant Design 生成表单，TanStack Query 管请求与失效。Zod 检查核心管理输入，官方插件工具在构建时用 Ajv standalone 生成结构校验；来源可达性与账号能力仍由插件判断。插件不传 React 组件、验证器对象或任意前端代码。
 
-`sources` 持久化交互操作、挑战与版本，取消先提交终态，再尝试来源清理。两个示例在凭据就绪时完成授权，补充账号资料按内容需要取得。按需续期由插件判断渠道和期限，核心只用短租约/CAS 协调同实例，不把普通读取都串行化。[会话证据](https://github.com/shengyusi-SYS/musicfs/blob/b637d4d19da97e3473942be9ad7925b740afd47a/docs/verification/p2-session-lifecycle.md)
+`sources` 持久化交互操作、挑战与版本，取消先提交终态，再尝试来源清理。插件判断凭据是否就绪、是否需要续期，核心通过短租约和条件写协调同实例的并发续期，普通读取可以并行。
 
 安装检查与运行分开。桌面准备不可变外置代码，Worker 发布并核对精确模块集合；结构升级冻结完整实例输入、逐个准备候选，再原子切换安装和全部实例。Cloudflare 与 SQL 没有全局事务，响应不明时原操作核对结果；不能盲目重传或只回退代码而忽略已变更状态。详见[插件变更图](diagrams.md#插件变更)、[Worker 发布](../worker.md)和[迁移证据](https://github.com/shengyusi-SYS/musicfs/blob/b637d4d19da97e3473942be9ad7925b740afd47a/docs/verification/p2-plugin-migration.md)。
 
@@ -85,7 +85,6 @@ rclone RC 进程由桌面装配统一拥有，挂载和共享读取模块各管�
 | 显示语言 / 格式 | i18next、react-i18next、浏览器语言检测、ajv-i18n；Ant Design / Day.js 区域包 | 文案所有权、客户端与运行机器的偏好范围、插件显示元数据 |
 | 日历 / 命名模板 | Croner、Mustache.js、sanitize-filename | 规则持久执行、来源字段、继承与同名身份 |
 | ZIP / 版本 | zip.js、npm semver；fflate 仅开发期独立编码互操作 | 包合同、兼容与安装切换 |
-| 标签与 MIME | node-taglib-sharp、multipart-parser，由选用的插件打包 | 最终表示计划、区段适配与来源请求 |
 | 发布 / 持久化 | Cloudflare 官方 SDK、bun:sqlite、D1 | 发布核对、领域 SQL 和条件提交 |
 | 管理登录 | Better Auth | 单管理员范围、一次访问 ticket、产品入口与凭据职责 |
 | 托盘 / 自启 | tray-icon、tao、auto-launch、系统 registry/plist 库 | 原生小辅助程序、后台事件与启动设置 |

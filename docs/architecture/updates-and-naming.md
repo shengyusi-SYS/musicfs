@@ -41,7 +41,7 @@ flowchart TD
 
 ## 模板与插件合同
 
-API `0.1.11` 增加可选的 `SourcePlugin.naming.fields` 字段说明和文件 `Entry.naming = { identity, fields }`。网易云、QQ 从现有清单提供这些资料，插件无须为命名增加网络请求。旧插件及没有命名资料的旧快照继续保留原名；`originalName` 可独立用于旧文件的名称主体。
+API `0.1.11` 增加可选的 `SourcePlugin.naming.fields` 字段说明和文件 `Entry.naming = { identity, fields }`。插件可复用清单中已有的资料，避免命名时增加来源请求。旧插件及没有命名资料的旧快照继续保留原名；`originalName` 可独立用于旧文件的名称主体。
 
 用户填写 `{{title}} - {{artist}}` 等模板，Mustache 负责变量和条件块语法。渲染使用普通文本，不进行 HTML 实体转义；真实扩展名自动追加，之后进入现有 `sanitize-filename` 与完整目录同名分配。缺失字段为空，整体为空回退原名。
 

@@ -2,7 +2,7 @@
 
 [简体中文](../architecture/README.md)
 
-MusicFS is a plugin-based, read-only file service. Desktop and Worker are independent deployments sharing the core, management interface and DAV protocol. NetEase and QQ are example source plugins.
+MusicFS is a plugin-based, read-only file service. Desktop and Worker are independent deployments sharing the core, management interface and DAV protocol. The host ships a minimal audio sample. Provider plugins have separate repositories and release cycles.
 
 ## Ownership
 

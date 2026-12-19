@@ -26,9 +26,8 @@ MusicFS 复用现成库处理表单、认证、归档、标签和系统集成；
 | lru-cache | 限制进程内目录索引和浏览器最近目录的视图状态。持久音频片段由 rclone VFS 管理 |
 | p-queue | 桌面来源读取的有界并发与可取消排队；MusicFS 持有名额到流结束，并决定来源与文件的冷却范围 |
 | rclone | WebDAV 客户端、系统挂载与稀疏读取缓存，复用其成熟文件系统适配能力 |
-| node-taglib-sharp | 可选音频工具中的标签编码；MusicFS 组合标签与原音频区段，保持音频编码不变 |
 
-字段、范围、大小与内容身份的关系不能交给一个通用缓存库推断。相关合同见[缓存设计](architecture/cache-policy.md)和[标签工具](../packages/audio-tags/README.md)。
+字段、范围、大小与内容身份的关系不能交给一个通用缓存库推断。相关合同见[缓存设计](architecture/cache-policy.md)。
 
 ## 页面、访问与运行
 
@@ -47,7 +46,7 @@ MusicFS 复用现成库处理表单、认证、归档、标签和系统集成；
 | Cloudflare 官方 SDK、Wrangler | Worker 代码发布、资源和部署工具 |
 | Bun SQLite、D1 | 两类宿主的持久状态，复用共同 SQL 与条件提交 |
 
-来源 SDK 由各插件持有并固定版本，参见[网易云](../plugins/netease/README.md)和[QQ](../plugins/qq/README.md)。桌面托盘与自启的原生依赖见[系统集成取舍](research/desktop-integration.md)，管理登录选型见[认证取舍](research/management-authentication.md)。
+来源 SDK、标签写入库及其许可由插件作者维护。桌面托盘与自启的原生依赖见[系统集成取舍](research/desktop-integration.md)，管理登录选型见[认证取舍](research/management-authentication.md)。
 
 ## 依赖方向与发行材料
 

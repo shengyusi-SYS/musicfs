@@ -2,7 +2,7 @@
 
 [简体中文](../dependencies.md)
 
-MusicFS reuses libraries for forms, authentication, archives, tags and system integration. The project owns plugins, snapshots, file representations and refresh rules. Exact versions live in package manifests, `bun.lock` and the native helper's `Cargo.lock`.
+MusicFS reuses libraries for forms, authentication, archives and system integration. The project owns plugins, snapshots, file representations and refresh rules. Exact versions live in package manifests, `bun.lock` and the native helper's `Cargo.lock`.
 
 ## Forms and validation
 
@@ -26,9 +26,8 @@ MusicFS reuses libraries for forms, authentication, archives, tags and system in
 | lru-cache | Bounded indexes and recent folder view state. rclone VFS manages persistent audio fragments |
 | p-queue | Bounded desktop source-read concurrency and cancellable queues; MusicFS retains slots through stream completion and owns source/file cooldown scope |
 | rclone | WebDAV clients, filesystem mounts and sparse read caching |
-| node-taglib-sharp | Tag encoding in the optional audio toolkit; MusicFS combines tags and original audio segments without re-encoding audio |
 
-A generic cache cannot infer file size, range and content identity. See the [cache design, Chinese](../architecture/cache-policy.md) and [tagging toolkit](../../packages/audio-tags/README.md).
+A generic cache cannot infer file size, range and content identity. See the [cache design, Chinese](../architecture/cache-policy.md).
 
 ## Interface, access and runtime
 
@@ -47,7 +46,7 @@ A generic cache cannot infer file size, range and content identity. See the [cac
 | Cloudflare SDK, Wrangler | Worker publishing and deployment tools |
 | Bun SQLite, D1 | Host persistence adapters using common SQL and conditional commits |
 
-Provider SDKs belong to their plugins and use pinned versions: [NetEase](../../plugins/netease/README.md), [QQ](../../plugins/qq/README.md). Native tray/startup choices and authentication alternatives are documented in the [desktop integration](../research/desktop-integration.md) and [authentication](../research/management-authentication.md) references.
+Plugin authors own provider SDKs, tagging libraries and their license notices. Native tray/startup choices and authentication alternatives are documented in the [desktop integration](../research/desktop-integration.md) and [authentication](../research/management-authentication.md) references.
 
 ## Boundaries and release materials
 

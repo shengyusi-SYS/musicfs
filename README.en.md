@@ -15,8 +15,8 @@ MusicFS turns music sources into read-only folders. Mount them as a drive for yo
 ## Get started
 
 1. Extract the complete desktop package. Open `MusicFS.exe` on Windows or run `musicfs` on Linux.
-2. In **Library**, select NetEase Cloud Music or QQ Music. MusicFS installs the bundled plugin.
-3. Choose the audio quality, click **Add & sign in**, and scan the code with NetEase Cloud Music, QQ or WeChat as prompted.
+2. In **Library**, select **Install plugin**. Drop in the ZIP from the plugin author or paste its download URL, then select **Install and add source**.
+3. Choose the settings you want and follow the plugin’s sign-in steps. To try playback without an account, select **Minimal audio source** on desktop.
 4. Browse by source, or choose **Organize**, drag playlists from different sources into one folder, and click **Done**.
 5. Click **Connect a player** to mount your music or scan the WebDAV import code with your phone player.
 
@@ -28,9 +28,9 @@ The interface supports English and Simplified Chinese. Use the language button t
 
 ## Your sources, your players
 
-The bundled NetEase Cloud Music and QQ Music plugins support personal playlists, liked songs and recommendations. Each source has its own account and quality settings. Other providers can be added through plugins without rebuilding MusicFS.
+MusicFS ships only a minimal test-tone example. NetEase Cloud Music and QQ Music are separate downloads maintained in the `musicfs-plugins` repository. Install the ZIP for each source you use. MusicFS upgrades keep installed plugins. Each source can have its own account and settings.
 
-The example plugins also supply music tags, covers and lyrics in supported audio formats. Read audio fragments are cached, playlists can update on a schedule, and filename templates let you choose how songs appear to your players.
+Plugins can embed music tags, artwork and lyrics in supported formats. Read audio fragments are cached, playlists can update on a schedule, and filename templates let you choose how songs appear to your players.
 
 The desktop cache uses sparse files. On Windows, **Size** may be much larger than **Size on disk**; use **Size on disk** to check actual disk usage.
 

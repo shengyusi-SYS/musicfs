@@ -2,6 +2,26 @@
 
 图示描述现行职责与合同，不证明目标系统或平台验收。模块细节见[架构](README.md)，版本事实见[台账](../verification.md)。专题图只在其设计页维护，避免复制后各自过时。
 
+## 仓库与交付
+
+```mermaid
+flowchart LR
+  subgraph Host[MusicFS 本体]
+    API[公开类型和打包工具] --> Kit[插件作者包]
+    API --> Demo[最小音频示例]
+    Demo --> Release[桌面和 Worker 发行包]
+    Core[核心与管理页面] --> Release
+  end
+  subgraph External[平台插件仓库]
+    Snapshot[固定版本的作者工具] --> Package[独立插件 ZIP]
+    Provider[平台 SDK 与音频处理] --> Package
+  end
+  Kit -.按需升级.-> Snapshot
+  Release --> Service[用户运行的服务]
+  Package -->|用户安装或更新| Service
+  Service --> Instances[来源实例]
+```
+
 ## 当前链路
 
 箭头表示调用，桌面与 Worker 是两种独立部署。
@@ -14,7 +34,7 @@ flowchart LR
   HTTP --> Core[extensions / sources / library]
   Change --> Core
   Core --> Runtime[当前宿主的精确插件代码]
-  Runtime --> Plugins[网易云 / QQ / 其他来源插件]
+  Runtime --> Plugins[已安装的数据源插件]
   Plugins --> Upstream[来源接口与音频服务]
   Reader[播放器 / OpenList] --> DAV[Basic 只读 DAV]
   DAV --> Files[宿主装配的 FileView]
@@ -47,8 +67,7 @@ flowchart TD
   S --> API
   E --> API
   Plugins[来源插件] --> API
-  Plugins --> Tags[可选 audio-tags]
-  Tags --> API
+  Plugins --> SDK[插件私有依赖]
   Web[WebUI] --> DTO[管理 DTO / HTTP 客户端]
 ```
 
@@ -135,7 +154,7 @@ flowchart TD
 
 ## 可选标签处理设计
 
-核心不强制补标签。来源选择透传、自行补标签或选用共用工具，均输出相同的最终描述与读取合同。格式和预算限制见[音频标签设计](audio-tags.md)。
+核心不强制补标签。来源选择透传、自行补标签或选用共用工具，均输出相同的最终描述与读取合同。详见[最终文件合同](plugin-interface.md#音乐资料与可选补标签)。
 
 ```mermaid
 flowchart LR
@@ -147,41 +166,6 @@ flowchart LR
   Tool --> Final
   Final --> Core[library 与 DAV]
 ```
-
-网易云的预留表示是具体插件策略，QQ 保持分页精确准备；APE 不默认预留。目录发布不等待全库封面/歌词准备，首次读取固定该表示的计划。
-
-```mermaid
-sequenceDiagram
-  participant L as library / DAV
-  participant P as 网易云插件
-  participant C as 实例缓存
-  participant U as 来源 API / 原音频
-  participant T as 可选音频工具
-  L->>P: list 当前页
-  P->>U: 批量名单、富详情及播放版本
-  P->>C: 保存稳定 seed 与表示身份
-  P-->>L: 准确最终 info，分页完整后发布
-  Note over L,P: 目录与 HEAD 直接使用 info，不准备标签
-  L->>P: GET open 期望身份与范围
-  P->>C: 查询此表示的永久计划
-  alt 首次读取
-    P->>U: 仅该曲所缺资料、封面、歌词和结构范围
-    P->>T: prepare，指定合法预留预算
-    alt 满足预算
-      T-->>P: 标签、紧凑填充及原音频区段
-      P->>C: putIfAbsent 固定首次获胜计划
-    else 超预算
-      P->>C: 保存单曲精确表示
-      P-->>L: content_changed，刷新后取得新描述
-    end
-  end
-  opt 已取得同一表示的固定计划
-    P->>T: open 固定计划与原音频范围读取
-    T-->>L: 最终表示的准确 Range 与可取消流
-  end
-```
-
-资料期限只影响未来刷新，不能改变旧公开引用的字节。原音频不转码，不为 M4A 整曲缓存；工具隐藏容器偏移和标签编码，平台认证与请求仍归插件。
 
 ## 音频读取与挂载缓存管理
 

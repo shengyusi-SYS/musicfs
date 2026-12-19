@@ -50,7 +50,7 @@ Open `http://127.0.0.1:5173/`. Vite proxies requests to the test backend. This d
 | Management HTTP and read-only DAV | `src/transport`; [API reference](management-api.md) |
 | Desktop listeners, tray and mounts | `src/hosts/desktop`, `native/desktop` |
 | Worker, D1 and plugin publication | `src/hosts/worker`, `src/worker.ts` |
-| Plugin types, examples and tagging tools | `packages/plugin-api`, `plugins`, `packages/audio-tags` |
+| Public plugin API and minimal sample | `packages/plugin-api`, `plugins/sample` |
 
 Dependencies flow `library → sources → extensions`. Plugins use public types; hosts adapt storage and execution from outside the core. [Architecture](architecture.md)
 
@@ -65,7 +65,9 @@ bun run check:i18n
 bun test tests/your-related.test.ts
 ```
 
-`bun run check` builds all three example plugins and runs the complete offline type, boundary, dictionary and test suite. For UI changes, also walk the affected flow in a browser, checking both languages, navigation and unsaved input. Select focused probes by the affected path; [specialist commands, Chinese](../development-reference.md) list platform and player tools.
+`bun run check` builds the minimal sample plugin and runs the complete offline type, boundary, dictionary and test suite. For UI changes, also walk the affected flow in a browser, checking both languages, navigation and unsaved input. Select focused probes by the affected path; [specialist commands, Chinese](../development-reference.md) list platform and player tools.
+
+The host owns the public contract, author tools and minimal sample. Platform plugins build in separate repositories. After changing the contract or loader, run `bun run probe:plugins /path/to/plugin.zip` after building the WebUI. It accepts multiple dual-host ZIPs, checks a desktop install and restart, loads the same modules in local workerd and compares configurations.
 
 To check the library, install the headless browser once with `bunx playwright-core install chromium --only-shell`, then run `bun run probe:ui`. It builds the UI and sample plugin and starts an isolated desktop service. Chromium adds a source, drags a folder, undoes and redoes the edit, saves, and reopens the file listing. Screenshots go to `dist/ui-acceptance/sample/`. No music account is needed.
 
@@ -77,7 +79,7 @@ After changing desktop process locking or crash recovery, also run `bun test ./t
 bun run build:desktop -- --target linux-x64
 ```
 
-Targets are `windows-x64`, `linux-x64`, `macos-x64` and `macos-arm64`. The default is the current host; cross builds still need the target's native linker environment. The script builds WebUI, native helper, rclone and three plugins into `dist/desktop/<target>/`. Initial builds may download fixed tool materials.
+Targets are `windows-x64`, `linux-x64`, `macos-x64` and `macos-arm64`. The default is the current host; cross builds still need the target's native linker environment. The script builds WebUI, native helper, rclone and the minimal sample into `dist/desktop/<target>/`. Initial builds may download fixed tool materials.
 
 Run that directory's app with `--data /tmp/musicfs-dev` for separate data and `--no-integration` to disable tray and login-startup registration. Add `--no-open` to print access details instead of opening the browser. [Remote and CLI use](headless.md)
 
@@ -105,7 +107,7 @@ Choose the version and targets, update their docs, complete checks appropriate t
 ```sh
 bun run build:desktop -- --target windows-x64
 bun run build:desktop -- --target linux-x64 --skip-web
-bun run build:worker dist/plugins/org.musicfs.sample.zip dist/plugins/org.musicfs.qq.zip dist/netease/org.musicfs.netease.zip
+bun run build:worker dist/plugins/org.musicfs.sample.zip
 bun run build:author-kit
 bun run package:release -- --targets windows-x64,linux-x64
 ```
@@ -122,7 +124,7 @@ When changing the updater, run `bun test tests/update-worker-source.test.ts test
 
 ## GitHub releases
 
-[Build and release](../../.github/workflows/release.yml) builds Windows x64, Linux x64, Worker, the author kit, source and all three example plugins on GitHub.
+[Build and release](../../.github/workflows/release.yml) builds Windows x64, Linux x64, Worker, the author kit, source and the minimal sample plugin on GitHub.
 
 - To try a build, open **Actions → Build and release → Run workflow** and select a branch. Download the complete package set from that run's **Artifacts**, retained for 7 days.
 - To publish, update the version with `version:set`, commit, then push a matching tag with a `v` prefix. For version `0.1.0-dev.32`:
@@ -139,7 +141,7 @@ The tag must match `package.json`. After checks, builds and checksum verificatio
 
 The workflow uses the built-in `GITHUB_TOKEN`; no extra secrets are needed. A single Linux runner builds the release with cached dependencies and tools. MinGW cross-compiles the Windows native helper. `bun run check` runs the offline checks, without contacting music platforms or deploying Cloudflare. macOS remains available through the source-build commands above.
 
-GitHub attachments do not retain subdirectories. Automated builds use `--flat-plugins` to place standalone plugin ZIPs at the release root, with matching paths in the manifest and `SHA256SUMS`. Local packaging still uses `plugins/` by default. Download all attachments for a version into one directory, then run `sha256sum -c SHA256SUMS`.
+GitHub attachments do not retain subdirectories. Automated builds use `--flat-plugins` to place the sample ZIP at the release root, with matching paths in the manifest and `SHA256SUMS`. Local packaging still uses `plugins/` by default. Download all attachments for a version into one directory, then run `sha256sum -c SHA256SUMS`.
 
 ## Build from a source archive
 

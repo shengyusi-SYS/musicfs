@@ -8,7 +8,7 @@
 bun run typecheck
 bun run check:boundaries
 bun run check:i18n
-bun test
+bun run test
 ```
 
 `bun run check` 顺序构建页面和示例插件，并运行上述检查。只改文档时核对链接即可；改 UI 时补实际操作流程；改文件表示时关注大小、身份、Range 和缓存复用。
@@ -25,9 +25,9 @@ bun test
 | 插件编译后加载与持久化 | `bun run probe:compiled` | 当前宿主的 Bun 编译环境 |
 | Worker 插件合同与文件读取 | `bun run probe:worker`、`bun run probe:worker:dav` | 本地 workerd，无云部署 |
 | 正式 Worker 页面/API/DAV | `bun run probe:worker:service` | 本地 workerd 与已构建资源 |
-| 冷热刷新及存储调用 | `bun scripts/probes/netease-refresh-offline.ts` | 受控上游，不访问音乐平台 |
+| 独立插件 ZIP | `bun run probe:plugins /path/to/plugin.zip` | 桌面安装、重启，本地 workerd 加载，双宿主配置一致性 |
 | DAV XML 的局部成本 | `bun scripts/probes/dav-resources.ts` | 本地合成目录 |
-| 标签与最终文件读取 | `bun scripts/probes/worker-audio-metadata.ts` | 合成音频、本地 D1/DAV |
+| 实际播放器探测 | `bun scripts/probes/dav-read-pattern.ts` | FFprobe、本地合成 MP3、HTTP Range |
 | 原生 rclone 客户端 | `bun run probe:rclone` | 已安装或构建缓存中的 rclone |
 | 挂载目录与读取缓存 | `bun scripts/probes/mount-cache.ts`、`bun scripts/probes/mount-reads.ts` | 可用的本机 FUSE |
 | 直接 DAV 共享字节缓存 | `bun scripts/probes/shared-dav-cache.ts` | rclone、FFprobe 和回环监听 |
@@ -37,13 +37,7 @@ bun test
 
 其他探针按文件名区分主题。固定版 rclone 的下载入口为 `bun run fetch:rclone:linux`，只在现有二进制不可用时需要。日志排查见[日志设计](architecture/logging.md)。
 
-## 可选真实来源复测
-
-QQ 的真实授权/字节验证见[首条链路](https://github.com/shengyusi-SYS/musicfs/blob/b637d4d19da97e3473942be9ad7925b740afd47a/docs/verification/p1-qq-source.md)，原始分类、SDK 适配和当前缺口见[后续记录](https://github.com/shengyusi-SYS/musicfs/blob/b637d4d19da97e3473942be9ad7925b740afd47a/docs/verification/p2-qq-catalog.md)。本地 workerd 复测已有开发会话时，显式设置 `MUSICFS_QQ_TEST_STATE_DB`（开发 SQLite 的绝对路径）及 `MUSICFS_QQ_TEST_INSTANCE_ID`，再运行 `bun run probe:worker:qq`。脚本只读所选 QQ 实例的私有状态，在临时 D1 恢复后校验真实账号、每日推荐、自建/收藏和有限推荐集合，最后清理；不输出凭据，不执行云部署或重新扫码。
-
-默认QQ Worker探针另验证实际安装ESM的认证底层取消，无Node兼容开关。显式设置`MUSICFS_QQ_LIVE_QR_PROBE=1`时，它在本地workerd正式管理入口分别创建QQ/微信二维码、未扫码轮询并取消，不要求人扫码、不复用或改变真实账号。这项需要访问平台网络；二维码、密文和会话不打印，不代表真实Cloudflare出口或新的人为扫码已验。
-
-网易云对应设置 `MUSICFS_NETEASE_TEST_STATE_DB` 和 `MUSICFS_NETEASE_TEST_INSTANCE_ID`，运行 `bun run probe:worker:netease`。它只读该实例私有状态，恢复到临时 D1 后读取真实每日推荐，不重新消费原二维码；当前[实测记录](https://github.com/shengyusi-SYS/musicfs/blob/b637d4d19da97e3473942be9ad7925b740afd47a/docs/verification/p2-netease-source.md)包括完整喜欢和真实 MP3。
+## 读取已安装来源
 
 通用真实 DAV 字节复测入口为：
 
