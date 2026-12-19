@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, test } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -10,13 +10,11 @@ import { createSources } from '../src/core/sources';
 import { readPackage } from '../src/infrastructure/archives';
 import { openSqlite } from '../src/infrastructure/persistence/sqlite';
 import { createDesktopPlugins } from '../src/hosts/desktop/plugins';
-import { buildSample } from '../scripts/build-sample';
+import { sampleArchive as archive } from './fixtures/sample-archive';
 import manifest from '../plugins/sample/manifest.json';
 
-let archive: Uint8Array;
 const cleanups: (() => Promise<void>)[] = [];
 const signal = () => new AbortController().signal;
-beforeAll(async () => { archive = await buildSample(); });
 afterEach(async () => { for (const cleanup of cleanups.splice(0).reverse()) await cleanup(); });
 
 async function setup() {

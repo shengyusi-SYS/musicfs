@@ -1,13 +1,10 @@
-import { beforeAll, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 import { setImmediate as yieldToIo } from 'node:timers/promises';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createDesktopService } from '../src/hosts/desktop/service';
-import { buildSample } from '../scripts/build-sample';
-
-let archive: Uint8Array;
-beforeAll(async () => { archive = await buildSample(); });
+import { sampleArchive as archive } from './fixtures/sample-archive';
 
 for (const route of ['mount', 'public'] as const) {
   test(`${route} DAV wakes cold directory work without a management page`, async () => {

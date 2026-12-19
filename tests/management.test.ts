@@ -1,9 +1,9 @@
-import { afterEach, beforeAll, expect, test } from 'bun:test';
+import { afterEach, expect, test } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createDesktopService } from '../src/hosts/desktop/service';
-import { buildSample } from '../scripts/build-sample';
+import { sampleArchive as archive } from './fixtures/sample-archive';
 import type { SourcePlugin } from '@musicfs/plugin-api';
 import { createSources } from '../src/core/sources';
 import { createExtensions, parseManifest } from '../src/core/extensions';
@@ -16,8 +16,7 @@ import type { RefreshView } from '../src/contracts/refreshes';
 import type { PluginInspection } from '../src/contracts/management';
 import { strToU8, unzipSync, zipSync } from 'fflate';
 
-let archive: Uint8Array; const cleanups: (() => Promise<void>)[] = [];
-beforeAll(async () => { archive = await buildSample(); });
+const cleanups: (() => Promise<void>)[] = [];
 afterEach(async () => { for (const fn of cleanups.splice(0).reverse()) await fn(); });
 const admin = 'Bearer fixture-admin-token'; const reader = 'Basic ' + Buffer.from('reader:fixture-dav-password').toString('base64');
 

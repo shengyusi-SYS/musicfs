@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, expect, test } from 'bun:test';
+import { afterEach, expect, test } from 'bun:test';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -11,17 +11,12 @@ import type { WorkerArtifact, WorkerModule } from '../src/hosts/worker/publisher
 import type { RegisteredPlugin } from '../src/hosts/worker/plugins';
 import { createWorkerRegistry } from '../src/hosts/worker/plugins';
 import { createSources } from '../src/core/sources';
+import { sampleArchive as archive } from './fixtures/sample-archive';
 import { workerMigrationFixture } from './fixtures/worker-migration';
 import createWorker, { type WorkerBindings } from '../src/worker';
 
-let archive: Uint8Array;
 const cleanup: (() => Promise<void>)[] = [];
 const signal = () => new AbortController().signal;
-beforeAll(async () => {
-  const file = Bun.file('dist/plugins/org.musicfs.sample.zip');
-  if (!await file.exists()) throw new Error('Build the sample ZIP before Worker publication tests');
-  archive = new Uint8Array(await file.arrayBuffer());
-});
 afterEach(async () => { for (const close of cleanup.splice(0).reverse()) await close(); });
 const encoder = new TextEncoder();
 const module = (name: string, code: string): WorkerModule => ({ name, type: 'esm', bytes: encoder.encode(code) });

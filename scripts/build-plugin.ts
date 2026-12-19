@@ -9,10 +9,15 @@ export async function buildPlugin(directory: string, destination: string, option
   const manifest = await Bun.file(join(directory, 'manifest.json')).json() as PluginManifest;
   const build = await Bun.build({ entrypoints: [join(directory, 'index.ts')], target: 'browser', format: 'esm', minify: false, ...options });
   if (!build.success || !build.outputs[0]) throw new AggregateError(build.logs, `Plugin build failed: ${manifest.id}`);
-  const writer = new ZipWriter(new Uint8ArrayWriter(), { useWebWorkers: false, useCompressionStream: false });
+  // A ZIP's digest identifies its installed revision. Pin both timestamps to the original release:
+  // zip.js otherwise derives the DOS fields from the build machine's local time zone.
+  const writer = new ZipWriter(new Uint8ArrayWriter(), {
+    useWebWorkers: false, useCompressionStream: false,
+    lastModDate: new Date('2026-01-01T00:00:00Z'), rawLastModDate: 0x5c214000 // 2026-01-01 08:00 DOS
+  });
   for (const name of ['manifest.json', ...manifest.files]) {
     const bytes = name === 'index.mjs' ? new Uint8Array(await build.outputs[0].arrayBuffer()) : new Uint8Array(await Bun.file(join(directory, name)).arrayBuffer());
-    await writer.add(name, new Uint8ArrayReader(bytes), { lastModDate: new Date('2026-01-01T00:00:00Z') });
+    await writer.add(name, new Uint8ArrayReader(bytes));
   }
   const archive = await writer.close(); await mkdir(dirname(destination), { recursive: true }); await Bun.write(destination, archive);
   await Bun.write(join(dirname(destination), manifest.id, 'index.mjs'), build.outputs[0]);
