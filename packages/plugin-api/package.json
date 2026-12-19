@@ -6,7 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./music": "./src/music.ts",
-    "./source": "./src/source.ts"
+    "./source": "./src/source.ts",
+    "./testing": "./src/testing.ts"
   },
   "license": "GPL-3.0-only"
 }

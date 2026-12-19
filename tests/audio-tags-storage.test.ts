@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { prepare, open } from '../packages/audio-tags/src';
 import { fixture, cover } from '../packages/audio-tags/test-fixtures';
 import { openStoredPlan, packPlan, unpackPlan } from '../packages/audio-tags/src/storage';
-import { memoryCache } from './helpers/audio-cache';
+import { memoryCache } from '@musicfs/plugin-api/testing';
 
 for (const format of ['mp3', 'flac', 'm4a'] as const) {
   test(`${format}: large artwork is shared while restored plan, size, identity and bytes stay identical`, async () => {

@@ -5,7 +5,7 @@ import { faultOf } from '@musicfs/plugin-api/source';
 import { audioFiles, metadataExpiry, musicPage, musicSettings } from '@musicfs/plugin-api/music';
 import { createAudioFiles } from '@musicfs/audio-tags';
 import { cover, fixture } from '../packages/audio-tags/test-fixtures';
-import { memoryCache } from './helpers/audio-cache';
+import { memoryCache } from '@musicfs/plugin-api/testing';
 
 function context() {
   return { instanceId: 'music', config: {}, privateState: null, signal: new AbortController().signal,

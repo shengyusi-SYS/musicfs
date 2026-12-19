@@ -85,4 +85,13 @@ The helper prepares exact files when `ctx.fileInfo === 'required'`. Delegate rea
 
 [`sourceRunner`](../../packages/plugin-api/src/source.ts) creates a client with `state` and `changed` per call and returns an `Outcome`. A confirmed credential change travels with the result even if a later read fails. Use `rateLimited(message, response)` to preserve the server's retry delay.
 
-The author kit exports `createAudioFiles` from `testing/audio.mjs`. Use it as `ctx.audio` with an in-memory `ctx.cache` and fake media reads. Check listing size, first open and seek. Keep the test module in development and ship only the declared entry and resources in the plugin ZIP.
+Mock the provider requests and use the kit's in-memory cache and real audio service to check listing sizes, first open and seeking. In a test file at the root of the author kit, use the following imports.
+
+```ts
+import { memoryCache } from '@musicfs/plugin-api/testing';
+import { createAudioFiles } from './testing/audio.mjs';
+
+const services = { cache: memoryCache(), audio: createAudioFiles };
+```
+
+Spread `...services` into the test `Context`. Reuse the same cache for a single instance across listing and file reads. Keep the test module out of the plugin ZIP.

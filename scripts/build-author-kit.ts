@@ -21,6 +21,8 @@ export async function buildAuthorKit(): Promise<string> {
     external: ['node-taglib-sharp'], minify: false });
   if (!runner.success || !runner.outputs[0]) throw new AggregateError(runner.logs, 'Audio test runner build failed');
   await Bun.write(join(directory, 'testing/audio.mjs'), runner.outputs[0]);
+  await Bun.write(join(directory, 'testing/audio.d.mts'),
+    "export declare const createAudioFiles: NonNullable<import('@musicfs/plugin-api').Context['audio']>;\n");
   const audio = await Bun.file('packages/audio-tags/package.json').json();
   const root = await Bun.file('package.json').json() as { version: string; packageManager: string; license: string;
     dependencies: Record<string, string>; devDependencies: Record<string, string> };

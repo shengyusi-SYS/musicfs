@@ -85,4 +85,13 @@ async function listBatch(ctx: Context, audio: AudioFiles, rows: MusicRow[]) {
 
 [`sourceRunner`](../packages/plugin-api/src/source.ts) 可以为每次调用创建一个带 `state` 和 `changed` 的客户端，返回 `Outcome`。调用中令牌更新后，即使随后读取失败，新的私有状态也会一起返回。`rateLimited(message, response)` 保留服务端的等待时间。
 
-作者包的 `testing/audio.mjs` 导出 `createAudioFiles`。离线测试把它作为 `ctx.audio`，并提供内存 `ctx.cache` 和模拟媒体读取，检查目录大小、首次打开及拖动播放的结果。测试模块留在开发环境，插件 ZIP 只需包含声明的入口和资源。
+离线测试只需模拟平台请求。作者包提供内存缓存和真实的宿主音频服务，能在本机检查目录大小、首次打开与拖动播放。以下代码放在作者包根目录的测试文件中。
+
+```ts
+import { memoryCache } from '@musicfs/plugin-api/testing';
+import { createAudioFiles } from './testing/audio.mjs';
+
+const services = { cache: memoryCache(), audio: createAudioFiles };
+```
+
+把 `...services` 展开到测试用的 `Context` 中。同一个实例连续列目录和打开文件时复用这份缓存。测试模块无需放入插件 ZIP。
