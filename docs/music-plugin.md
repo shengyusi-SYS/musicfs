@@ -4,7 +4,7 @@
 
 原文件已有完整标签时，直接沿用示例的 `stat`、`open`。如果平台把歌曲、封面和歌词分开返回，可以把它们交给宿主，播放器读取时就能得到带标签的音频。插件也能自带其他处理方式。
 
-使用宿主服务时，在 `manifest.json` 声明 `"apiRange": ">=0.1.13 <0.2.0"`。以下片段分别放在插件配置、构建脚本和入口中。完整类型见 [AudioAdapter 和 AudioFiles](../packages/plugin-api/src/index.ts)。
+宿主音乐文件服务从 0.1.13 起可用。使用下方逐字歌词示例时，在 `manifest.json` 声明 `"apiRange": ">=0.1.14 <0.2.0"`。以下片段分别放在插件配置、构建脚本和入口中。完整类型见 [AudioAdapter 和 AudioFiles](../packages/plugin-api/src/index.ts)。
 
 ## 1. 用同一份配置生成表单和校验器
 
@@ -26,20 +26,20 @@ export const settings = musicSettings({
 ## 2. 告诉宿主如何读取源文件和音乐资料
 
 ```ts
-import type { AudioAdapter, Context } from '@musicfs/plugin-api';
+import type { AudioAdapter, AudioLyrics, Context } from '@musicfs/plugin-api';
 import { audioFiles, basicTags } from '@musicfs/plugin-api/music';
 
-function files(ctx: Context, read: AudioAdapter['read']) {
+function files(ctx: Context, read: AudioAdapter['read'], loadLyrics: (id: string) => Promise<AudioLyrics>) {
   return audioFiles(ctx, {
     read,
     async tags(facts, assets) {
-      const song = facts as { title: string; artist: string; coverUrl?: string };
+      const song = facts as { id: string; title: string; artist: string; coverUrl?: string };
       const tags = basicTags({ title: song.title, artists: [song.artist] });
-      if (!song.coverUrl) return tags;
-      const artwork = await assets.artworkAndLyrics({
-        cover: { key: song.coverUrl, url: song.coverUrl }
+      const extras = await assets.artworkAndLyrics({
+        ...(song.coverUrl && { cover: { key: song.coverUrl, url: song.coverUrl } }),
+        lyrics: { key: song.id, load: () => loadLyrics(song.id) }
       });
-      return { ...tags, ...artwork };
+      return { ...tags, ...extras };
     }
   });
 }
@@ -55,6 +55,20 @@ function files(ctx: Context, read: AudioAdapter['read']) {
 | 按需模式另提供 `describe(source)`，从稳定引用还原原始大小、格式与内容身份 | 支持先列目录，在首次打开时固定文件内容 |
 
 资料默认保留 365 天，0 表示长期保留。确实缺失的资料用 `null` 或空对象表示，最多保留 30 天。临时错误或限流应抛出失败，避免把故障记成长期缺失。
+
+### 传入歌词
+
+`loadLyrics` 返回来源提供的原文、译文和罗马音（`romanization`），可以是普通文本或 LRC。保留逐行版。有逐字版时，另传 `wordTimed`。它接受可读的增强 LRC（`elrc`）、YRC 或 QRC。若逐字版有单独时间轴的译文或罗马音，放在 `wordTimed.translation` 和 `wordTimed.romanization`。
+
+```ts
+const lyrics: AudioLyrics = {
+  original: '[00:01.20]One day',
+  translation: '[00:01.20]有一天',
+  wordTimed: { format: 'elrc', original: '[00:01.200]<00:01.200>One <00:01.700>day<00:02.100>' }
+};
+```
+
+宿主按时间匹配译文，缺行不顺延。MP3 用 `USLT` 保存双语正文，用 `SYLT` 保存逐字同步。FLAC、M4A、APE 在主歌词中使用增强 LRC。若逐行版的正文或译文更完整，优先写入双语逐行版，逐字版另存为 `SYNCEDLYRICS`。播放器负责选择语言、排版和高亮。
 
 ## 3. 按歌曲分页
 

@@ -6,7 +6,7 @@ import { createDesktopService } from '../src/hosts/desktop/service';
 import { sampleArchive as archive } from './fixtures/sample-archive';
 import type { SourcePlugin } from '@musicfs/plugin-api';
 import { createSources } from '../src/core/sources';
-import { createExtensions, parseManifest } from '../src/core/extensions';
+import { createExtensions, parseManifest, PLUGIN_API_VERSION } from '../src/core/extensions';
 import { createLibrary } from '../src/core/library';
 import { openSqlite } from '../src/infrastructure/persistence/sqlite';
 import { createManagementApi } from '../src/transport/http';
@@ -45,7 +45,7 @@ test('plugin inspection reports both compatibility dimensions without installing
   const preview = await compatible.json() as PluginInspection;
   expect(preview.manifest).toEqual(parseManifest(manifest, 'desktop'));
   expect(preview.revision).toMatch(/^[0-9a-f]{64}$/);
-  expect(preview.compatibility).toEqual({ host: 'desktop', apiVersion: '0.1.13', apiCompatible: true, hostCompatible: true });
+  expect(preview.compatibility).toEqual({ host: 'desktop', apiVersion: PLUGIN_API_VERSION, apiCompatible: true, hostCompatible: true });
   const files = unzipSync(archive);
   const incompatible = zipSync({ ...files, 'manifest.json': strToU8(JSON.stringify({ ...manifest, apiRange: '^9.0.0', hosts: { worker: 'index.mjs' } })) });
   const rejected = await request('/api/plugins/inspect', { method: 'POST', body: incompatible });

@@ -4,7 +4,7 @@
 
 Use the sample's `stat` and `open` for files that already have complete tags. When a provider returns audio, artwork and lyrics separately, the host can join them into the file your player reads. A plugin can also implement its own tagging.
 
-Plugins that depend on the service declare `"apiRange": ">=0.1.13 <0.2.0"` in `manifest.json`. The examples below belong in the configuration module, build script and plugin entry. See [AudioAdapter and AudioFiles](../../packages/plugin-api/src/index.ts) for the exact types.
+For the examples below, declare `"apiRange": ">=0.1.14 <0.2.0"` in `manifest.json`. The service itself is available from 0.1.13. The examples below belong in the configuration module, build script and plugin entry. See [AudioAdapter and AudioFiles](../../packages/plugin-api/src/index.ts) for the exact types.
 
 ## 1. Generate the form and validator from one declaration
 
@@ -26,20 +26,20 @@ In the entry module, import `validate` from `./generated-config.mjs` and spread 
 ## 2. Supply source bytes and song data
 
 ```ts
-import type { AudioAdapter, Context } from '@musicfs/plugin-api';
+import type { AudioAdapter, AudioLyrics, Context } from '@musicfs/plugin-api';
 import { audioFiles, basicTags } from '@musicfs/plugin-api/music';
 
-function files(ctx: Context, read: AudioAdapter['read']) {
+function files(ctx: Context, read: AudioAdapter['read'], loadLyrics: (id: string) => Promise<AudioLyrics>) {
   return audioFiles(ctx, {
     read,
     async tags(facts, assets) {
-      const song = facts as { title: string; artist: string; coverUrl?: string };
+      const song = facts as { id: string; title: string; artist: string; coverUrl?: string };
       const tags = basicTags({ title: song.title, artists: [song.artist] });
-      if (!song.coverUrl) return tags;
-      const artwork = await assets.artworkAndLyrics({
-        cover: { key: song.coverUrl, url: song.coverUrl }
+      const extras = await assets.artworkAndLyrics({
+        ...(song.coverUrl && { cover: { key: song.coverUrl, url: song.coverUrl } }),
+        lyrics: { key: song.id, load: () => loadLyrics(song.id) }
       });
-      return { ...tags, ...artwork };
+      return { ...tags, ...extras };
     }
   });
 }
@@ -55,6 +55,20 @@ Share one service object per source call. Use the current `ctx.fetch` and cancel
 | Lazy modes also need `describe(source)` to derive size, format and content identity from a durable reference | Lists files before generating the tagged representation on first open |
 
 Metadata defaults to 365 days. Zero keeps it indefinitely. Confirmed missing values (`null` or an empty object) expire within 30 days. Throw failures for temporary or rate-limited responses so they stay retryable.
+
+### Supply lyrics
+
+Return the available original, translation and romanization as plain text or LRC from `loadLyrics`. Keep the line version. For word timing, pass readable enhanced LRC (`elrc`), YRC or QRC in `wordTimed`. If the word edition has its own translation or romanization clock, set `wordTimed.translation` and `wordTimed.romanization`.
+
+```ts
+const lyrics: AudioLyrics = {
+  original: '[00:01.20]One day',
+  translation: '[00:01.20]有一天',
+  wordTimed: { format: 'elrc', original: '[00:01.200]<00:01.200>One <00:01.700>day<00:02.100>' }
+};
+```
+
+The host matches translations by time so a missing line never shifts the rest. MP3 carries bilingual text in `USLT` and word timing in `SYLT`. FLAC, M4A and APE use enhanced LRC in the primary field. If the line edition has more complete lyrics or translations, that bilingual text stays primary and the word edition goes in `SYNCEDLYRICS`. Players control language selection, layout and highlighting.
 
 ## 3. Page by song occurrence
 

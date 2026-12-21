@@ -167,7 +167,8 @@ flowchart LR
   Tools -->|ctx.audio| Audio[宿主音乐文件服务]
   Audio -->|命中| Read[按最终文件范围读取]
   Audio -->|缺失| Load[合并资料请求]
-  Load --> Plan[生成并保存文件布局]
+  Load --> Tags[编码基础资料、封面和双语歌词]
+  Tags --> Plan[生成并保存文件布局]
   Plan --> Read
   Read -->|原音频区间| Adapter[插件的媒体读取函数]
   Adapter --> File[最终文件]

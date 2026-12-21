@@ -1,9 +1,11 @@
 import {
   ByteVector, Id3v2Tag, Id3v2FrameClassType, Id3v2FrameIdentifiers,
+  Id3v2Synchronized as SyncedFrame, Id3v2SynchronizedLyricsFrame as SyncedText, Id3v2SynchronizedTextType, Id3v2TimestampFormat,
   Id3v2UnsynchronizedLyricsFrame, Id3v2TagHeaderFlags, Picture, PictureType, StringType,
 } from 'node-taglib-sharp';
 import type { Tag } from 'node-taglib-sharp';
 import type { AudioTags } from './types';
+import { renderLyrics } from './lyrics';
 
 export function applyTags(tag: Tag, tags: AudioTags, includeCover = true): void {
   if (tags.title !== undefined) tag.title = tags.title;
@@ -23,20 +25,28 @@ export function applyTags(tag: Tag, tags: AudioTags, includeCover = true): void 
     tags.cover.description ?? '',
   )];
 }
-export function id3Lyrics(tag: Id3v2Tag, lyrics: NonNullable<AudioTags['lyrics']>): void {
+function id3Lyrics(tag: Id3v2Tag, lyrics: NonNullable<AudioTags['lyrics']>): void {
+  const rendered = renderLyrics(lyrics, 'mp3');
   const frames = tag.getFramesByClassType<Id3v2UnsynchronizedLyricsFrame>(Id3v2FrameClassType.UnsynchronizedLyricsFrame);
-  for (const [kind, text] of Object.entries(lyrics)) {
-    if (text === undefined) continue;
-    const description = kind === 'original' ? '' : kind;
-    const matches = frames.filter(frame => frame.description === description);
-    if (matches.length) {
-      for (const frame of matches) { frame.text = text; frame.textEncoding = StringType.UTF16; }
-    } else {
-      const frame = Id3v2UnsynchronizedLyricsFrame.fromData(description, 'XXX', StringType.UTF16);
-      frame.text = text;
-      tag.addFrame(frame);
-    }
+  // Some players only read the first USLT. Retain pre-existing language-specific tracks after it.
+  const retained = [];
+  for (const frame of frames) {
+    if (frame.language === 'XXX' && rendered.tags.has(frame.description)) tag.removeFrame(frame);
+    else if (rendered.tags.has('')) { tag.removeFrame(frame); retained.push(frame); }
   }
+  for (const [description, text] of rendered.tags) {
+    const frame = Id3v2UnsynchronizedLyricsFrame.fromData(description, 'XXX', StringType.UTF16);
+    frame.text = text;
+    tag.addFrame(frame);
+  }
+  for (const frame of retained) tag.addFrame(frame);
+  if (!rendered.sync.length) return;
+  const existing = tag.getFramesByClassType<SyncedFrame>(Id3v2FrameClassType.SynchronizedLyricsFrame)
+    .find(frame => !frame.description && frame.language === 'XXX' && frame.textType === Id3v2SynchronizedTextType.Lyrics);
+  const frame = existing ?? SyncedFrame.fromInfo('', 'XXX', Id3v2SynchronizedTextType.Lyrics, StringType.UTF16);
+  frame.format = Id3v2TimestampFormat.AbsoluteMilliseconds;
+  frame.text = rendered.sync.map(cue => new SyncedText(cue.time, cue.text));
+  if (!existing) tag.addFrame(frame);
 }
 export function applyId3(tag: Id3v2Tag, tags: AudioTags): void {
   const existingDate = tag.getTextAsString(Id3v2FrameIdentifiers.TDRC!);

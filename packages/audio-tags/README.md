@@ -7,6 +7,7 @@ Desktop and Worker inject `createAudioFiles` through the public [audio adapter](
 | `files.ts` | Batched lookups, stable references, lazy generations, stat and open |
 | `assets.ts` | Shared requests, explicit refresh IDs and the shortest dependency lifetime |
 | `plans.ts`, `storage.ts` | Immutable file layouts, first-write selection, artwork shared by digest and range-aware reads |
+| `lyrics.ts` | Source clocks, bilingual text, word cues and container field names. Players choose presentation |
 | `prepare.ts`, `tags.ts`, `m4a.ts` | Container boundaries and tag encoding, loaded on the first preparation miss |
 | `read.ts`, `open.ts`, `bytes.ts` | Bounded structure reads, inclusive byte intervals, cancellation and streamed output |
 

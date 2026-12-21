@@ -141,6 +141,12 @@ export interface SourcePlugin {
   validateState?(input: { config: Json; state: Json }): boolean;
 }
 export type AudioFormat = 'mp3' | 'flac' | 'ape' | 'm4a';
+/** Independent, readable tracks. Preserve the line version when the provider also offers word timing. */
+export type LyricTracks = { original?: string; translation?: string; romanization?: string };
+export type AudioLyrics = LyricTracks & {
+  /** Plaintext only. Translation and romanization here use the word track's timeline. */
+  wordTimed?: LyricTracks & { format: 'yrc' | 'qrc' | 'elrc'; original: string };
+};
 export type AudioTags = {
   title?: string;
   artists?: string[];
@@ -150,7 +156,7 @@ export type AudioTags = {
   track?: { number: number; total?: number };
   disc?: { number: number; total?: number };
   cover?: { mimeType: string; data: Uint8Array; description?: string };
-  lyrics?: { original?: string; translation?: string; romanization?: string };
+  lyrics?: AudioLyrics;
 };
 export type ReadRange = ((range: ByteRange, signal: AbortSignal) => Promise<ReadResult>) & {
   /** Optional preparation optimization. Results correspond to the requested closed ranges in order. */
@@ -170,7 +176,7 @@ export interface AudioAssets {
   /** Supply native lyrics and/or one cover URL. The host caches, fetches and joins the assets. */
   artworkAndLyrics(input: {
     cover?: { key: string; url: string };
-    lyrics?: { key: string; load: () => Promise<NonNullable<AudioTags['lyrics']>> };
+    lyrics?: { key: string; load: () => Promise<AudioLyrics> };
   }): Promise<Pick<AudioTags, 'cover' | 'lyrics'>>;
 }
 export interface AudioAdapter {

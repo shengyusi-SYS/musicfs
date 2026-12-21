@@ -44,8 +44,8 @@ for (const format of ['mp3', 'flac', 'm4a'] as const) {
       expect(offset).toBe(output.length); expect(lastType).toBe('free');
     }
     const serialized = new TextDecoder().decode(output);
-    for (const text of Object.values(tags.lyrics!)) {
-      if (format !== 'mp3') expect(serialized).toContain(format === 'flac' ? text!.trim() : text!);
+    for (const text of [originalLyrics, translation, romanization]) {
+      if (format !== 'mp3') expect(serialized).toContain(format === 'flac' ? text.trim() : text);
     }
     let position = 0;
     const zero = cached.segments.flatMap(part => {

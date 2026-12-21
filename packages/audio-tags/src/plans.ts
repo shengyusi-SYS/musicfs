@@ -58,7 +58,7 @@ export function createPlans(ctx: Context, cache: PluginCache) {
     const { tags, expiresAt } = material;
     const picture = await pictureOf(tags);
     const identity = tags.cover ? { ...tags, cover: { mimeType: tags.cover.mimeType, description: tags.cover.description, digest: picture!.digest } } : tags;
-    const inputKey = 'tag-input:' + await hash([track.format, track.source, track.sourceInfo, identity]);
+    const inputKey = (tags.lyrics ? 'tag-input:lyrics-v2:' : 'tag-input:') + await hash([track.format, track.source, track.sourceInfo, identity]);
     const index = await cache.get(inputKey) as Index | undefined;
     const previous = index?.planKey && await cache.get(index.planKey) as unknown as StoredPlan | undefined;
     const writes: Write[] = [];

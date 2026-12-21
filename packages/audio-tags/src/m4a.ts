@@ -6,6 +6,7 @@ import { AudioTagError, AudioReservationError, type AudioTags, type PrepareOptio
 import { ascii, inline, join, source } from './bytes';
 import { readBytes } from './read';
 import { applyTags } from './tags';
+import { renderLyrics } from './lyrics';
 
 type Box = { type: string; start: number; size: number; headerSize: number; header: Uint8Array };
 function header(bytes: Uint8Array, start: number, available: number): Box {
@@ -80,9 +81,10 @@ function updateUserData(ftyp: Uint8Array, existing: Uint8Array | undefined, tags
     if (tags.artists !== undefined) tag.setQuickTimeData(Mpeg4BoxType.ART, textValues(tags.artists), Mpeg4AppleDataBoxFlagType.ContainsText);
     if (tags.albumArtists !== undefined) tag.setQuickTimeData(Mpeg4BoxType.AART, textValues(tags.albumArtists), Mpeg4AppleDataBoxFlagType.ContainsText);
     if (tags.date !== undefined) tag.setQuickTimeString(Mpeg4BoxType.DAY, tags.date);
-    if (tags.lyrics?.original !== undefined) tag.lyrics = tags.lyrics.original;
-    if (tags.lyrics?.translation !== undefined) tag.setItunesStrings('com.apple.iTunes', 'LYRICS_TRANSLATION', tags.lyrics.translation);
-    if (tags.lyrics?.romanization !== undefined) tag.setItunesStrings('com.apple.iTunes', 'LYRICS_ROMANIZATION', tags.lyrics.romanization);
+    for (const [name, text] of renderLyrics(tags.lyrics, 'm4a').tags) {
+      if (name === '©lyr') tag.lyrics = text;
+      else tag.setItunesStrings('com.apple.iTunes', name, text);
+    }
     file.save();
     const movie = children(stream.data, 0, stream.length).find(item => item.type === 'moov');
     const data = movie && children(stream.data, movie.start + movie.headerSize, movie.start + movie.size).find(item => item.type === 'udta');

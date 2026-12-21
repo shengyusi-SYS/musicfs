@@ -49,7 +49,9 @@ OpenList then holds the credentials and proxies audio for browsing, playback and
 
 Folders load on demand. If you see **Prepare files**, complete that step before scanning. Some plugins can list files immediately and fetch metadata when your player reads each track.
 
-Scanners can read embedded titles, artists, albums, covers and lyrics. Display of synchronized lyrics, translations and multiple artists depends on the player. Preview custom names in a source or folder's **Settings → File naming**.
+Scanners can read embedded titles, artists, albums and artwork. Preview custom names in a source or folder’s **Settings → File naming**.
+
+Sources using MusicFS tagging embed the original and translation together and keep romanization separate when available. Players that understand the embedded word timing can highlight each word. If a player still shows old lyrics, choose **… → Refresh music metadata** in the song folder and rescan it in the player.
 
 Mounted music is read-only. Copy or download files to a local folder before using a scraper that writes tags, cover files or new names.
 

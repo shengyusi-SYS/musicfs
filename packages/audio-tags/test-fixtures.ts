@@ -6,6 +6,7 @@ import { join } from './src/bytes';
 import { m4aMetadata } from './test-m4a-metadata';
 
 export const cover = new Uint8Array(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jC1sAAAAASUVORK5CYII=', 'base64'));
+export const bilingualLyrics = '[00:00.000]原文\n[00:00.000]Translation\n[00:00.500]第二行\n[00:00.500]Second line';
 export const originalLyrics = '[00:00.00]原文\n[00:00.50]第二行\n';
 export const translation = '[00:00.00]Translation\n[00:00.50]Second line\n';
 export const romanization = '[00:00.00]Yuan wen\n';

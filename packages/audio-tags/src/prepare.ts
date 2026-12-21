@@ -3,6 +3,7 @@ import { AudioTagError, AudioReservationError, type PrepareOptions, type TaggedP
 import { ascii, decode, inline, segmentSize, source } from './bytes';
 import { readBytes, bufferedRanges } from './read';
 import { applyId3, applyTags } from './tags';
+import { renderLyrics } from './lyrics';
 import { prepareM4a } from './m4a';
 
 async function leadingId3(options: PrepareOptions): Promise<{ size: number; tag: Id3v2Tag | undefined }> {
@@ -82,9 +83,7 @@ async function flac(options: PrepareOptions): Promise<TagSegment[]> {
   applyTags(comment, options.tags, false);
   if (options.tags.cover !== undefined) comment.pictures = [];
   if (options.tags.date !== undefined) comment.setFieldAsStrings('DATE', options.tags.date);
-  for (const [kind, text] of Object.entries(options.tags.lyrics ?? {})) {
-    if (text !== undefined) comment.setFieldAsStrings(kind === 'original' ? 'LYRICS' : `LYRICS_${kind.toUpperCase()}`, text);
-  }
+  for (const [name, text] of renderLyrics(options.tags.lyrics, 'flac').tags) comment.setFieldAsStrings(name, text);
   const picture = options.tags.cover;
   const commentBlock = FlacBlock.fromData(FlacBlockType.XiphComment, comment.render(false));
   retained.push(inline(commentBlock.render(picture === undefined).toByteArray()));
@@ -137,9 +136,7 @@ async function ape(options: PrepareOptions): Promise<TagSegment[]> {
   trailing.tag?.copyTo(tag, false);
   applyTags(tag, options.tags);
   if (options.tags.date !== undefined) tag.setStringValue('Year', options.tags.date);
-  for (const [kind, text] of Object.entries(options.tags.lyrics ?? {})) {
-    if (text !== undefined) tag.setStringValue(kind === 'original' ? 'Lyrics' : `Lyrics${kind[0]!.toUpperCase()}${kind.slice(1)}`, text);
-  }
+  for (const [name, text] of renderLyrics(options.tags.lyrics, 'ape').tags) tag.setStringValue(name, text);
   return [...source(leading.size, end - 1), inline(tag.render().toByteArray())];
 }
 export async function prepare(options: PrepareOptions): Promise<TaggedPlan> {

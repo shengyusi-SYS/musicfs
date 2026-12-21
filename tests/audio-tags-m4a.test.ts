@@ -21,7 +21,10 @@ test('M4A updates only metadata, keeps mdat at the same position, and serves exa
   expect(parsed.common.album).toBe(tags.album); expect(parsed.common.albumartists).toEqual(tags.albumArtists);
   expect(parsed.common.date).toBe(tags.date); expect(parsed.common.track).toEqual({ no: 3, of: 12 });
   expect(parsed.common.disk).toEqual({ no: 2, of: 2 }); expect(parsed.common.picture?.[0]?.data).toEqual(cover);
-  expect(parsed.common.lyrics?.[0]?.syncText).toEqual([{ timestamp: 0, text: '原文' }, { timestamp: 500, text: '第二行' }]);
+  expect(parsed.common.lyrics?.[0]?.syncText).toEqual([
+    { timestamp: 0, text: '原文' }, { timestamp: 0, text: 'Translation' },
+    { timestamp: 500, text: '第二行' }, { timestamp: 500, text: 'Second line' },
+  ]);
   const allTags = new TextDecoder().decode(decode((plan.segments.at(-1) as { base64: string }).base64));
   expect(allTags).toContain(translation); expect(allTags).toContain(romanization);
   for (const range of [{ start: 0, end: 63 }, { start: input.audioStart + 10, end: input.audioStart + 32 },

@@ -4,6 +4,11 @@
   "private": true,
   "type": "module",
   "exports": { ".": "./src/files.ts" },
-  "dependencies": { "@musicfs/plugin-api": "workspace:*", "node-taglib-sharp": "6.0.3" },
+  "dependencies": {
+    "@gondola-lyrics/kit": "0.8.1",
+    "@gondola-lyrics/model": "2.1.0",
+    "@musicfs/plugin-api": "workspace:*",
+    "node-taglib-sharp": "6.0.3"
+  },
   "license": "GPL-3.0-only"
 }

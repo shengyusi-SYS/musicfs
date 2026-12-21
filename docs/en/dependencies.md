@@ -46,7 +46,7 @@ A generic cache cannot infer file size, range and content identity. See the [cac
 | Cloudflare SDK, Wrangler | Worker publishing and deployment tools |
 | Bun SQLite, D1 | Host persistence adapters using common SQL and conditional commits |
 
-The host loads node-taglib-sharp on demand to write MP3, FLAC, M4A and APE tags. MusicFS combines tags with original audio ranges. Tests use music-metadata as an independent reader. Plugin authors maintain provider SDKs and dependencies they bundle. Native tray/startup choices and authentication alternatives are documented in the [desktop integration](../research/desktop-integration.md) and [authentication](../research/management-authentication.md) references.
+The host uses `@gondola-lyrics/kit` and `@gondola-lyrics/model` to parse lyrics, align translations and generate LRC. It loads node-taglib-sharp on demand to write MP3, FLAC, M4A and APE tags. MusicFS combines tags with original audio ranges. Tests use music-metadata as an independent reader. Plugin authors maintain provider SDKs and dependencies they bundle. Native tray/startup choices and authentication alternatives are documented in the [desktop integration](../research/desktop-integration.md) and [authentication](../research/management-authentication.md) references.
 
 ## Boundaries and release materials
 

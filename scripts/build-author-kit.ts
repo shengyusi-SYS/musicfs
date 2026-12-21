@@ -2,6 +2,7 @@ import { cp, mkdir, rm } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { createReleaseIdentity } from './helpers/release-identity';
 import { writePackageDocumentation } from './helpers/documentation';
+import { writeBundleLicenses } from './helpers/bundle-licenses';
 
 /** The actual public sources and build tooling, without the MusicFS application or its dependencies. */
 export async function buildAuthorKit(): Promise<string> {
@@ -18,9 +19,10 @@ export async function buildAuthorKit(): Promise<string> {
   }
   // Optional offline integration runner. It is never imported by plugin runtime code.
   const runner = await Bun.build({ entrypoints: ['packages/audio-tags/src/files.ts'], target: 'bun', format: 'esm',
-    external: ['node-taglib-sharp'], minify: false });
+    external: ['node-taglib-sharp'], minify: false, metafile: true });
   if (!runner.success || !runner.outputs[0]) throw new AggregateError(runner.logs, 'Audio test runner build failed');
   await Bun.write(join(directory, 'testing/audio.mjs'), runner.outputs[0]);
+  await writeBundleLicenses(runner.metafile, join(directory, 'testing/licenses'));
   await Bun.write(join(directory, 'testing/audio.d.mts'),
     "export declare const createAudioFiles: NonNullable<import('@musicfs/plugin-api').Context['audio']>;\n");
   const audio = await Bun.file('packages/audio-tags/package.json').json();

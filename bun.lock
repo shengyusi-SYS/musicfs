@@ -71,13 +71,15 @@
       "name": "@musicfs/audio-tags",
       "version": "0.1.0-dev.2",
       "dependencies": {
+        "@gondola-lyrics/kit": "0.8.1",
+        "@gondola-lyrics/model": "2.1.0",
         "@musicfs/plugin-api": "workspace:*",
         "node-taglib-sharp": "6.0.3",
       },
     },
     "packages/plugin-api": {
       "name": "@musicfs/plugin-api",
-      "version": "0.1.13-dev.0",
+      "version": "0.1.14-dev.0",
     },
   },
   "packages": {
@@ -138,6 +140,10 @@
     "@emotion/hash": ["@emotion/hash@0.8.0", "", {}, "sha512-kBJtf7PH6aWwZ6fka3zQ0p6SBYzx4fl1LoZXE2RrnYST9Xljm7WfKJrU4g/Xr3Beg72MLrp1AWNUmuYJTL7Cow=="],
 
     "@emotion/unitless": ["@emotion/unitless@0.7.5", "", {}, "sha512-OWORNpfjMsSSUBVrRBVGECkhWcULOAJz9ZW8uK9qgxD+87M7jHRcvh/A96XXNhXTLmKcoYSQtBEX7lHMO7YRwg=="],
+
+    "@gondola-lyrics/kit": ["@gondola-lyrics/kit@0.8.1", "", { "peerDependencies": { "@gondola-lyrics/model": "^2.1.0" } }, "sha512-AnhO+/RFR7GQZauxkmpYTrzWQIS34BILqQUYznTDfIbEPakeqvJ/xVcFbWtvgvmY1Ih8CcEUFrM+24w4tzF3UA=="],
+
+    "@gondola-lyrics/model": ["@gondola-lyrics/model@2.1.0", "", {}, "sha512-TeMq5AjcMAN4NEJP9aqNkBPOlfeGhzbqnUuJNGjxAv95sGz/4dGt34T73aYVec7alK1t3K21KSRHIWhzwKX1pg=="],
 
     "@hono/bun": ["@hono/bun@1.0.1", "", { "peerDependencies": { "hono": ">=4.13.9 || ^5.0.0-0" } }, "sha512-74m9j/JY6sPhjOnZZSSPFDRWWRVqO8jI7cDTrcjXP+qnlCMOu0BCLnjq31LrKsWGWW7SsRWDzqrf9vDfnwtStA=="],
 

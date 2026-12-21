@@ -46,7 +46,7 @@ MusicFS 复用现成库处理表单、认证、归档、标签和系统集成；
 | Cloudflare 官方 SDK、Wrangler | Worker 代码发布、资源和部署工具 |
 | Bun SQLite、D1 | 两类宿主的持久状态，复用共同 SQL 与条件提交 |
 
-本体使用 node-taglib-sharp 写入 MP3、FLAC、M4A 和 APE 标签，按需加载编码代码。MusicFS 负责按范围拼接标签与原音频，测试用 music-metadata 独立读取结果。来源 SDK 和插件自带的依赖由插件作者维护。桌面托盘与自启的原生依赖见[系统集成取舍](research/desktop-integration.md)，管理登录选型见[认证取舍](research/management-authentication.md)。
+本体用 `@gondola-lyrics/kit` 和 `@gondola-lyrics/model` 解析歌词、对齐译文和生成 LRC，用 node-taglib-sharp 写入 MP3、FLAC、M4A 和 APE 标签，按需加载编码代码。MusicFS 负责按范围拼接标签与原音频，测试用 music-metadata 独立读取结果。来源 SDK 和插件自带的依赖由插件作者维护。桌面托盘与自启的原生依赖见[系统集成取舍](research/desktop-integration.md)，管理登录选型见[认证取舍](research/management-authentication.md)。
 
 ## 依赖方向与发行材料
 

@@ -4,7 +4,7 @@
 
 从独立作者包开始，修改示例、构建 ZIP，再安装到现有 MusicFS。最小示例提供一份 WAV，不需要账号、歌单或音质概念。
 
-**作者需要 Bun，使用插件的人不需要构建工具。** 作者提前生成 ZIP；使用者在现有 MusicFS WebUI 安装，核心程序和页面都不需要重新编译。当前源码对应 API 0.1.13；下载作者包时，以包内类型和清单为准。精确定义以随包的[公开类型](../packages/plugin-api/src/index.ts)和[插件合同](architecture/plugin-interface.md)为准。
+**作者需要 Bun，使用插件的人不需要构建工具。** 作者提前生成 ZIP；使用者在现有 MusicFS WebUI 安装，核心程序和页面都不需要重新编译。当前源码对应 API 0.1.14；下载作者包时，以包内类型和清单为准。精确定义以随包的[公开类型](../packages/plugin-api/src/index.ts)和[插件合同](architecture/plugin-interface.md)为准。
 
 ## 准备一个独立目录
 

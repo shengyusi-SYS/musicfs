@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import type { ReadResult } from '@musicfs/plugin-api';
 import { AudioTagError, open, prepare, type AudioFormat, type AudioTags, type TaggedPlan } from '../packages/audio-tags/src';
 import { decode, join, segmentSize } from '../packages/audio-tags/src/bytes';
-import { fixture, cover, originalLyrics, translation, romanization, parseApe, parseFlac, parseId3, Id3v2FrameClassType, Id3v2FrameIdentifiers, Id3v2UnsynchronizedLyricsFrame } from '../packages/audio-tags/test-fixtures';
+import { fixture, cover, bilingualLyrics, originalLyrics, translation, romanization, parseApe, parseFlac, parseId3, Id3v2FrameClassType, Id3v2FrameIdentifiers, Id3v2UnsynchronizedLyricsFrame } from '../packages/audio-tags/test-fixtures';
 const signal = () => new AbortController().signal;
 const tags = { title: '新歌名', artists: ['歌手甲', '歌手乙'], albumArtists: ['专辑歌手'], date: '2026-10-21',
   track: { number: 3, total: 12 }, disc: { number: 2, total: 2 }, lyrics: { original: originalLyrics, translation, romanization } } satisfies AudioTags;
@@ -25,7 +25,7 @@ for (const format of ['mp3', 'flac', 'ape'] as AudioFormat[]) {
       expect(tag.title).toBe(tags.title); expect(tag.performers).toEqual(tags.artists); expect(tag.album).toBe('Existing album');
       expect(tag.pictures[0]?.data.toByteArray()).toEqual(cover);
       const texts = tag.getFramesByClassType<Id3v2UnsynchronizedLyricsFrame>(Id3v2FrameClassType.UnsynchronizedLyricsFrame).map(frame => frame.text);
-      expect(texts).toContain(originalLyrics); expect(texts).toContain(translation); expect(texts).toContain(romanization);
+      expect(texts[0]).toBe(bilingualLyrics); expect(texts).toContain(originalLyrics); expect(texts).toContain(translation); expect(texts).toContain(romanization);
       expect(tag.getTextAsString(Id3v2FrameIdentifiers.TIT3!)).toBe('Existing subtitle');
       expect(tag.getTextAsString(Id3v2FrameIdentifiers.TYER!)).toBe('2026');
       expect(tag.getTextAsString(Id3v2FrameIdentifiers.TDAT!)).toBe('2110');
@@ -34,7 +34,8 @@ for (const format of ['mp3', 'flac', 'ape'] as AudioFormat[]) {
       const parsed = parseFlac(output); const tag = parsed.comments[0]!;
       expect(tag.title).toBe(tags.title); expect(tag.performers).toEqual(tags.artists); expect(tag.album).toBe('Existing album');
       expect(tag.getField('CUSTOM')).toEqual(['preserve']);
-      expect(tag.getField('DATE')).toEqual(['2026-10-21']); expect(tag.getField('LYRICS')).toEqual([originalLyrics.trim()]);
+      expect(tag.getField('DATE')).toEqual(['2026-10-21']); expect(tag.getField('LYRICS')).toEqual([bilingualLyrics]);
+      expect(tag.getField('LYRICS_ORIGINAL')).toEqual([originalLyrics.trim()]);
       expect(tag.getField('LYRICS_TRANSLATION')).toEqual([translation.trim()]); expect(tag.getField('LYRICS_ROMANIZATION')).toEqual([romanization.trim()]);
       expect(parsed.blocks.find(block => block.type === 0)?.payload).toEqual(new Uint8Array(34));
       expect(parsed.blocks.find(block => block.type === 2)?.payload).toEqual(new Uint8Array([4, 5, 6, 7]));
@@ -43,7 +44,8 @@ for (const format of ['mp3', 'flac', 'ape'] as AudioFormat[]) {
       const tail = decode((plan.segments.at(-1) as { base64: string }).base64); const tag = parseApe(tail);
       expect(tag.title).toBe(tags.title); expect(tag.performers).toEqual(tags.artists); expect(tag.album).toBe('Existing album');
       expect(tag.getItem('CUSTOM')?.text).toEqual(['preserve']); expect(tag.getItem('Year')?.text).toEqual(['2026-10-21']);
-      expect(tag.getItem('Lyrics')?.text).toEqual([originalLyrics]); expect(tag.getItem('LyricsTranslation')?.text).toEqual([translation]);
+      expect(tag.getItem('Lyrics')?.text).toEqual([bilingualLyrics]);
+      expect(tag.getItem('LyricsOriginal')?.text).toEqual([originalLyrics]); expect(tag.getItem('LyricsTranslation')?.text).toEqual([translation]);
       expect(tag.getItem('LyricsRomanization')?.text).toEqual([romanization]); expect(tag.pictures[0]?.data.toByteArray()).toEqual(cover);
       expect(output.slice(4, 4 + input.audio.length)).toEqual(input.audio);
     }

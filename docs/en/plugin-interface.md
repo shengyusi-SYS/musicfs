@@ -2,7 +2,7 @@
 
 [简体中文](../architecture/plugin-interface.md)
 
-This is the current API 0.1.13 contract. Exact serializable types are in [plugin-api](../../packages/plugin-api/src/index.ts), included in the author kit. Start-to-finish instructions are in the [author guide](plugin-authoring.md).
+This is the current API 0.1.14 contract. Exact serializable types are in [plugin-api](../../packages/plugin-api/src/index.ts), included in the author kit. Start-to-finish instructions are in the [author guide](plugin-authoring.md).
 
 ## Package and entry
 
@@ -65,7 +65,7 @@ Tagging is optional and plugin-owned. Passing through, bundling a tagger or usin
 
 ## Optional music files
 
-Use the original file, provide your own tags or use the [host audio service](music-plugin.md). Plugins that require `ctx.audio` declare `"apiRange": ">=0.1.13 <0.2.0"`. The service owns tag encoding, cached layouts and range mapping. The plugin chooses the actual media and maps source metadata. A file with a known final size can advertise `info` and freeze its representation on first open. Every subsequent read of the same content ID must use those bytes.
+Use the original file, provide your own tags or use the [host audio service](music-plugin.md). The `ctx.audio` service is available from 0.1.13. Plugins passing `lyrics.wordTimed` declare `"apiRange": ">=0.1.14 <0.2.0"`. The service owns tag encoding, cached layouts and range mapping. The plugin chooses the actual media and maps source metadata. A file with a known final size can advertise `info` and freeze its representation on first open. Every subsequent read of the same content ID must use those bytes.
 
 ## Authentication and private state
 

@@ -4,7 +4,7 @@
 
 Start with the standalone author kit, adapt its sample, build a ZIP and install it in an existing MusicFS. The minimal sample exports a WAV file without accounts, playlists or quality settings.
 
-Authors need Bun; plugin users install a ready-made ZIP. The current source uses API 0.1.13. For a downloaded kit, follow its bundled [types](../../packages/plugin-api/src/index.ts) and [contract](plugin-interface.md).
+Authors need Bun; plugin users install a ready-made ZIP. The current source uses API 0.1.14. For a downloaded kit, follow its bundled [types](../../packages/plugin-api/src/index.ts) and [contract](plugin-interface.md).
 
 ## Create a working directory
 
